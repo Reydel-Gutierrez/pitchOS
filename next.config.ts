@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Old Golazo-era URLs keep working.
+  async redirects() {
+    return [
+      { source: "/l/:slug", destination: "/:slug", permanent: true },
+      { source: "/l/:slug/:path*", destination: "/:slug/:path*", permanent: true },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

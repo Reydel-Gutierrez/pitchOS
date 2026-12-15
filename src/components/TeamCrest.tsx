@@ -1,9 +1,14 @@
 import type { Team } from "@/db/schema";
 
-type Props = { team: Pick<Team, "shortName" | "color" | "color2" | "id">; size?: number; className?: string };
+type Props = { team: Pick<Team, "shortName" | "color" | "color2" | "id"> & { logoAssetId?: string | null }; size?: number; className?: string };
 
 /** A generated shield crest in the team's colors, so every club looks great without uploading a logo. */
 export function TeamCrest({ team, size = 32, className }: Props) {
+  if (team.logoAssetId)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={`/media/${team.logoAssetId}`} alt="" width={size} height={size} className={className} style={{ width: size, height: size, objectFit: "contain", flexShrink: 0 }} />
+    );
   const gid = `g-${team.id.slice(0, 8)}`;
   return (
     <svg

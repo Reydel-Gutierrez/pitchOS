@@ -10,19 +10,20 @@ type Props = {
   home: Team;
   away: Team;
   tz: string;
+  leagueSlug: string;
   showDate?: boolean;
   highlightTeamId?: string | null;
 };
 
 /** Square, shadowless tile on a soft-mist surface. */
-export function MatchCard({ match, home, away, tz, showDate = true, highlightTeamId }: Props) {
+export function MatchCard({ match, home, away, tz, leagueSlug, showDate = true, highlightTeamId }: Props) {
   const done = match.status === "finished" || match.status === "live";
   const hs = match.homeScore ?? 0;
   const as = match.awayScore ?? 0;
   const homeWon = match.status === "finished" && hs > as;
   const awayWon = match.status === "finished" && as > hs;
   return (
-    <Link href={`/match/${match.id}`} className="group block bg-mist p-4 transition hover:bg-concrete/70 sm:p-5">
+    <Link href={`/${leagueSlug}/m/${match.id}`} className="group block bg-mist p-4 transition hover:bg-concrete/70 sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-2 text-sm text-steel">
         <span className="tabular truncate">
           {showDate ? `${fmtDay(match.kickoff, tz)} · ` : ""}

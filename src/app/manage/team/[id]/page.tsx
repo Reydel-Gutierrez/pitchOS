@@ -3,15 +3,17 @@ import { ArrowLeft, X } from "lucide-react";
 import { loadManagedTeam } from "@/lib/manage-data";
 import { ActionForm, ConfirmButton, SubmitButton } from "@/components/ActionForm";
 import { TeamCrest } from "@/components/TeamCrest";
+import { ManageSeasonBar } from "@/components/ManageSeasonBar";
 import { addPlayers, deletePlayer, deleteTeam, updatePlayer, updateTeam } from "../../actions";
 
-export default async function ManageTeam({ params }: PageProps<"/manage/team/[id]">) {
+export default async function ManageTeam({ params, searchParams }: PageProps<"/manage/team/[id]">) {
   const { id } = await params;
-  const { league, team, players } = await loadManagedTeam(id);
+  const sp = await searchParams;
+  const { league, team, seasons, season, players } = await loadManagedTeam(id, typeof sp.season === "string" ? sp.season : undefined);
   return (
     <div className="space-y-12">
       <div>
-        <Link href={`/manage/l/${league.id}/teams`} className="inline-flex items-center gap-2 text-sm text-steel hover:text-obsidian">
+        <Link href={`/manage/l/${league.id}/teams${season ? `?season=${season.id}` : ""}`} className="inline-flex items-center gap-2 text-sm text-steel hover:text-obsidian">
           <ArrowLeft className="size-4" /> {league.name} teams
         </Link>
         <div className="mt-4 flex items-center gap-4">
@@ -22,7 +24,8 @@ export default async function ManageTeam({ params }: PageProps<"/manage/team/[id
 
       <div className="grid gap-12 lg:grid-cols-[1fr_380px] lg:gap-16">
         <section>
-          <h2 className="mb-4 text-2xl font-medium tracking-tight">Squad · {players.length}</h2>
+          <ManageSeasonBar seasons={seasons} season={season} base={`/manage/team/${team.id}`} />
+          <h2 className="mb-4 text-2xl font-medium tracking-tight">{season ? `${season.name} squad` : "Squad"} · {players.length}</h2>
           {players.length > 0 && (
             <ul className="mb-8 border-t border-obsidian">
               {players.map((p) => (
@@ -50,8 +53,10 @@ export default async function ManageTeam({ params }: PageProps<"/manage/team/[id
               ))}
             </ul>
           )}
+          {season ? (
           <ActionForm action={addPlayers} className="bg-mist p-5" resetOnSuccess>
             <input type="hidden" name="teamId" value={team.id} />
+            <input type="hidden" name="seasonId" value={season.id} />
             <label className="label" htmlFor="p-list">Add players: one per line</label>
             <textarea
               className="input min-h-40 font-mono text-sm"
@@ -62,6 +67,9 @@ export default async function ManageTeam({ params }: PageProps<"/manage/team/[id
             <p className="mt-2 text-sm text-steel">Number and position (GK, DF, MF, FW) are optional. Paste straight from a spreadsheet.</p>
             <SubmitButton className="mt-4">Add players</SubmitButton>
           </ActionForm>
+          ) : (
+            <p className="text-steel">Create a season first to build a squad.</p>
+          )}
         </section>
 
         <aside className="space-y-10">
@@ -93,6 +101,15 @@ export default async function ManageTeam({ params }: PageProps<"/manage/team/[id
                   <input className="h-12 w-full cursor-pointer border border-concrete bg-paper p-1" type="color" id="et-c2" name="color2" defaultValue={team.color2} />
                 </div>
               </div>
+              <div>
+                <label className="label" htmlFor="et-logo">Crest / logo (PNG, JPG, WebP, up to 2 MB)</label>
+                <input className="input" type="file" id="et-logo" name="logo" accept="image/png,image/jpeg,image/webp,image/gif" />
+              </div>
+              {team.logoAssetId && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="removeLogo" className="size-4 accent-obsidian" /> Remove current logo (use colors instead)
+                </label>
+              )}
               <SubmitButton>Save team</SubmitButton>
             </ActionForm>
           </section>

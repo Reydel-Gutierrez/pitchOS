@@ -1,131 +1,107 @@
 import Link from "next/link";
-import { getLeagueBundle, getLeagues } from "@/lib/data";
-import { splitMatches, teamMap } from "@/lib/stats";
-import { computeStandings } from "@/lib/standings";
-import { MatchCard } from "@/components/MatchCard";
-import { TeamCrest } from "@/components/TeamCrest";
+import { getLeagueCards, getPlatformLive } from "@/lib/data";
 import { PitchLines } from "@/components/Logo";
+import { LeagueTile } from "@/components/LeagueTile";
+import { SearchBox } from "@/components/SearchBox";
 import { SectionTitle } from "@/components/SectionTitle";
+import { TeamCrest } from "@/components/TeamCrest";
+import { StatusPill } from "@/components/StatusPill";
 
-export default async function Home() {
+export default async function PlatformHome() {
   "use cache";
-  const leagues = await getLeagues();
-  const featured = leagues[0] ? await getLeagueBundle(leagues[0].slug) : null;
-
-  if (!featured) {
-    return (
-      <section className="bg-obsidian text-paper">
-        <div className="mx-auto max-w-[1440px] px-5 py-24 md:px-12">
-          <h1 className="display text-[44px] md:text-[76px]">Your league starts here</h1>
-          <p className="mt-4 max-w-lg text-paper/70">No leagues yet. Sign in as an admin to create the first one.</p>
-          <Link href="/login" className="btn-inverse mt-8">Sign in</Link>
-        </div>
-      </section>
-    );
-  }
-
-  const { league } = featured;
-  const tm = teamMap(featured);
-  const { live, upcoming, results } = splitMatches(featured.matches);
-  const spotlight = [...live, ...upcoming].slice(0, 4);
-  const latest = results.slice(0, 4);
-  const top = computeStandings(featured.teams, featured.matches, league).slice(0, 5);
-  const base = `/l/${league.slug}`;
+  const [leagues, live] = await Promise.all([getLeagueCards(), getPlatformLive()]);
+  const cities = [...new Set(leagues.map((l) => l.city).filter((c): c is string => !!c))].sort();
 
   return (
     <>
       <section className="relative overflow-hidden bg-obsidian text-paper">
         <PitchLines className="pointer-events-none absolute inset-0 h-full w-full text-paper/[0.08]" />
-        <div className="relative mx-auto flex min-h-[72svh] max-w-[1440px] flex-col justify-end px-5 pb-12 pt-24 md:min-h-[640px] md:px-12 md:pb-20">
+        <div className="relative mx-auto flex min-h-[72svh] max-w-[1440px] flex-col justify-end px-5 pb-12 pt-24 md:min-h-[600px] md:px-12 md:pb-20">
           <p className="text-base font-medium text-paper/70">
             {live.length ? (
               <span className="inline-flex items-center gap-2">
-                <span className="size-2 rounded-full bg-live animate-pulse-live" /> {live.length} match{live.length > 1 ? "es" : ""} live now
+                <span className="size-2 rounded-full bg-live animate-pulse-live" /> {live.length} match{live.length > 1 ? "es" : ""} live right now
               </span>
             ) : (
-              `Season ${league.season}`
+              `${leagues.length} league${leagues.length === 1 ? "" : "s"} on PitchOS`
             )}
           </p>
-          <h1 className="display mt-4 max-w-5xl text-[52px] sm:text-7xl md:text-[96px]">{league.name}</h1>
-          <p className="mt-5 max-w-xl text-lg text-paper/70">{league.description}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={`${base}/matches`} className="btn-inverse">Fixtures &amp; results</Link>
-            <Link href={`${base}/table`} className="btn border border-paper/40 text-paper hover:border-paper">Standings</Link>
+          <h1 className="display mt-4 max-w-5xl text-[52px] sm:text-7xl md:text-[96px]">Every league. Every goal.</h1>
+          <p className="mt-5 max-w-xl text-lg text-paper/70">Live scores, fixtures, standings and stats for amateur soccer leagues. Free to follow, no account needed.</p>
+          <div className="mt-8">
+            <SearchBox inverse />
           </div>
-        </div>
-      </section>
-
-      {/* Team strip: the only color on the page comes from the clubs themselves */}
-      <section className="border-b border-concrete">
-        <div className="no-scrollbar mx-auto flex max-w-[1440px] gap-6 overflow-x-auto px-5 py-5 md:px-12">
-          {featured.teams.map((t) => (
-            <Link key={t.id} href={`${base}/teams/${t.slug}`} className="flex shrink-0 items-center gap-2.5 text-sm font-medium hover:text-steel">
-              <TeamCrest team={t} size={28} />
-              {t.name}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <main className="mx-auto max-w-[1440px] space-y-16 px-5 py-12 md:px-12 md:py-16">
-        <div className="grid gap-12 lg:grid-cols-[1fr_400px] lg:gap-16">
-          <div className="space-y-12">
-            {spotlight.length > 0 && (
-              <section>
-                <SectionTitle href={`${base}/matches`}>{live.length ? "Live & up next" : "Up next"}</SectionTitle>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {spotlight.map((m) => (
-                    <MatchCard key={m.id} match={m} home={tm.get(m.homeTeamId)!} away={tm.get(m.awayTeamId)!} tz={league.timezone} />
-                  ))}
-                </div>
-              </section>
-            )}
-            {latest.length > 0 && (
-              <section>
-                <SectionTitle href={`${base}/matches`}>Latest results</SectionTitle>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {latest.map((m) => (
-                    <MatchCard key={m.id} match={m} home={tm.get(m.homeTeamId)!} away={tm.get(m.awayTeamId)!} tz={league.timezone} />
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-          <aside>
-            <SectionTitle href={`${base}/table`} linkLabel="Full table">Top of the table</SectionTitle>
-            <ol className="border-t border-obsidian">
-              {top.map((r) => (
-                <li key={r.team.id}>
-                  <Link href={`${base}/teams/${r.team.slug}`} className="flex items-center gap-4 border-b border-concrete py-3.5 hover:bg-mist">
-                    <span className="w-4 text-steel tabular">{r.position}</span>
-                    <TeamCrest team={r.team} size={26} />
-                    <span className="flex-1 truncate font-medium">{r.team.name}</span>
-                    <span className="text-sm text-steel tabular">{r.played} GP</span>
-                    <span className="w-8 text-right font-display text-2xl tabular">{r.points}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </aside>
-        </div>
-
-        {leagues.length > 1 && (
-          <section>
-            <SectionTitle>All leagues</SectionTitle>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {leagues.map((l) => (
-                <Link key={l.id} href={`/l/${l.slug}`} className="group relative block overflow-hidden bg-obsidian p-6 text-paper">
-                  <PitchLines className="pointer-events-none absolute inset-0 h-full w-full text-paper/[0.06] transition group-hover:scale-105" />
-                  <p className="relative text-sm text-paper/70">Season {l.season}</p>
-                  <p className="display relative mt-10 text-3xl">{l.name}</p>
-                  <p className="relative mt-2 text-sm text-paper/70">{l.teamCount} teams</p>
+          {cities.length > 1 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {cities.map((c) => (
+                <Link key={c} href={`/search?city=${encodeURIComponent(c)}`} className="rounded-full border border-paper/30 px-4 py-1.5 text-sm text-paper/80 hover:border-paper hover:text-paper">
+                  {c}
                 </Link>
               ))}
             </div>
-          </section>
-        )}
+          )}
+        </div>
+      </section>
+
+      {live.length > 0 && (
+        <section className="border-b border-concrete">
+          <div className="mx-auto max-w-[1440px] px-5 py-6 md:px-12">
+            <p className="mb-3 text-sm font-medium">Live now</p>
+            <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 md:-mx-12 md:px-12">
+              {live.map(({ match, league, home, away }) => (
+                <Link key={match.id} href={`/${league.slug}/m/${match.id}`} className="w-72 shrink-0 bg-mist p-4 transition hover:bg-concrete/70">
+                  <div className="mb-3 flex items-center justify-between gap-2 text-sm text-steel">
+                    <span className="truncate">{league.name}</span>
+                    <StatusPill status="live" />
+                  </div>
+                  {[[home, match.homeScore], [away, match.awayScore]].map(([t, s]) => (
+                    <div key={(t as typeof home).id} className="flex items-center gap-3 py-1">
+                      <TeamCrest team={t as typeof home} size={22} />
+                      <span className="flex-1 truncate font-medium">{(t as typeof home).name}</span>
+                      <span className="font-display text-xl tabular">{(s as number | null) ?? 0}</span>
+                    </div>
+                  ))}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <main className="mx-auto max-w-[1440px] space-y-20 px-5 py-12 md:px-12 md:py-16">
+        <section>
+          <SectionTitle href="/search" linkLabel="Browse all">
+            Leagues
+          </SectionTitle>
+          {leagues.length ? (
+            <div className="grid gap-x-3 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {leagues.map((l) => (
+                <LeagueTile key={l.id} league={l} />
+              ))}
+            </div>
+          ) : (
+            <p className="text-steel">No leagues yet.</p>
+          )}
+        </section>
+
+        <section className="grid gap-10 border-t border-obsidian pt-10 md:grid-cols-3">
+          <div>
+            <p className="display text-4xl">Run your league</p>
+          </div>
+          <div className="space-y-6 md:col-span-2 md:grid md:grid-cols-3 md:gap-8 md:space-y-0">
+            {[
+              ["Schedule in one click", "Round-robin fixtures for every division, home and away, with fields and kick-off times."],
+              ["Score from the sideline", "Big buttons for live scores, goals and cards. Tables and stats update for everyone instantly."],
+              ["Your brand, your page", "Your logo, banner and address, every season kept for history."],
+            ].map(([h, b]) => (
+              <div key={h}>
+                <p className="text-lg font-medium">{h}</p>
+                <p className="mt-2 text-steel">{b}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       </main>
     </>
   );
 }
-

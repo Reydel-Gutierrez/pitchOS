@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, memberships } from "@/lib/auth";
 
 export async function UserMenu() {
   const user = await getCurrentUser();
@@ -9,9 +9,10 @@ export async function UserMenu() {
         Sign in
       </Link>
     );
+  const staff = user.role === "admin" || (await memberships(user.id)).length > 0;
   return (
     <div className="flex items-center gap-3">
-      {user.role !== "fan" && (
+      {staff && (
         <Link href="/manage" className="btn-primary btn-sm">
           Manage
         </Link>

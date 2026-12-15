@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { getCurrentUser, leagueRole } from "@/lib/auth";
+import { ROLE_LABEL } from "@/lib/permissions";
 import { ManageTabs } from "@/components/ManageTabs";
 
 export default function ManageLeagueLayout({ children, params }: LayoutProps<"/manage/l/[id]">) {
@@ -16,13 +18,16 @@ export default function ManageLeagueLayout({ children, params }: LayoutProps<"/m
 
 async function Header({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const user = await getCurrentUser();
   const league = await db.query.leagues.findFirst({ where: eq(schema.leagues.id, id) });
-  if (!league) return null;
+  if (!league || !user) return null;
+  const role = await leagueRole(user, league.id);
+  if (!role) return null;
   return (
     <div className="mb-10">
-      <p className="text-steel">Season {league.season}</p>
+      <p className="text-steel">{ROLE_LABEL[role]}</p>
       <h1 className="display mt-2 text-4xl md:text-6xl">{league.name}</h1>
-      <ManageTabs id={league.id} slug={league.slug} />
+      <ManageTabs id={league.id} slug={league.slug} role={role} />
     </div>
   );
 }

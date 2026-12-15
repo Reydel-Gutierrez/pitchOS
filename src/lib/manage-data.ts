@@ -1,43 +1,67 @@
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { db, schema } from "@/db";
-import { canManageLeague, requireStaff, type CurrentUser } from "./auth";
+import { leagueRole, memberships, requireStaff, requireUser, type CurrentUser } from "./auth";
+import { allows, NEEDS } from "./permissions";
+import { currentSeason } from "./data";
 
-const { leagues, leagueManagers, teams, players, matches, matchEvents, news } = schema;
+const S = schema;
 
-/** Leagues the user can manage (all for admins). Uncached: management views always read fresh data. */
-export async function managedLeagues(user: CurrentUser) {
-  if (user.role === "admin") return db.select().from(leagues).orderBy(asc(leagues.name));
-  const rows = await db
-    .select({ league: leagues })
-    .from(leagueManagers)
-    .innerJoin(leagues, eq(leagues.id, leagueManagers.leagueId))
-    .where(eq(leagueManagers.userId, user.id));
-  return rows.map((r) => r.league);
+/** Leagues the user can work in, with their role. Admins see every league. */
+export async function staffLeagues(user: CurrentUser) {
+  if (user.role === "admin") {
+    const ls = await db.select().from(S.leagues).orderBy(asc(S.leagues.name));
+    return ls.map((league) => ({ league, role: "admin" as const }));
+  }
+  const ms = await memberships(user.id);
+  if (!ms.length) return [];
+  const ls = await db.select().from(S.leagues).where(inArray(S.leagues.id, ms.map((m) => m.leagueId))).orderBy(asc(S.leagues.name));
+  return ls.map((league) => ({ league, role: ms.find((m) => m.leagueId === league.id)!.role }));
 }
 
-export async function loadManagedLeague(leagueId: string) {
+/** Loads a league for a management page and checks the user's role. Uncached: staff always see fresh data. */
+export async function loadManagedLeague(leagueId: string, need: keyof typeof NEEDS = "score", seasonId?: string) {
   const user = await requireStaff();
-  const league = await db.query.leagues.findFirst({ where: eq(leagues.id, leagueId) });
+  const league = await db.query.leagues.findFirst({ where: eq(S.leagues.id, leagueId) });
   if (!league) notFound();
-  if (!(await canManageLeague(user, league.id))) redirect("/manage");
-  const ts = await db.select().from(teams).where(eq(teams.leagueId, league.id)).orderBy(asc(teams.name));
-  const ms = await db.select().from(matches).where(eq(matches.leagueId, league.id)).orderBy(asc(matches.round), asc(matches.kickoff));
-  return { user, league, teams: ts, matches: ms };
+  const role = await leagueRole(user, league.id);
+  if (!allows(role, NEEDS[need])) redirect("/manage");
+  const seasons = await db.select().from(S.seasons).where(eq(S.seasons.leagueId, league.id)).orderBy(desc(S.seasons.sort));
+  const season = seasons.find((s) => s.id === seasonId) ?? currentSeason(seasons) ?? null;
+  const [competitions, divisions] = await Promise.all([
+    db.select().from(S.competitions).where(eq(S.competitions.leagueId, league.id)).orderBy(asc(S.competitions.sort)),
+    db.select().from(S.divisions).where(eq(S.divisions.leagueId, league.id)).orderBy(asc(S.divisions.sort)),
+  ]);
+  const teams = await db.select().from(S.teams).where(eq(S.teams.leagueId, league.id)).orderBy(asc(S.teams.name));
+  const [entries, matches] = season
+    ? await Promise.all([
+        db.select().from(S.teamEntries).where(and(eq(S.teamEntries.leagueId, league.id), eq(S.teamEntries.seasonId, season.id))),
+        db.select().from(S.matches).where(and(eq(S.matches.leagueId, league.id), eq(S.matches.seasonId, season.id))).orderBy(asc(S.matches.round), asc(S.matches.kickoff)),
+      ])
+    : [[], []];
+  const seasonComps = season ? competitions.filter((c) => c.seasonId === season.id) : [];
+  const seasonDivs = divisions.filter((d) => seasonComps.some((c) => c.id === d.competitionId));
+  return { user, role: role!, league, seasons, season, competitions, divisions, seasonComps, seasonDivs, teams, entries, matches };
 }
 
 export async function loadManagedMatch(matchId: string) {
-  const user = await requireStaff();
-  const match = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  const user = await requireUser();
+  const match = await db.query.matches.findFirst({ where: eq(S.matches.id, matchId) });
   if (!match) notFound();
-  if (!(await canManageLeague(user, match.leagueId))) redirect("/manage");
-  const league = (await db.query.leagues.findFirst({ where: eq(leagues.id, match.leagueId) }))!;
-  const ts = await db.select().from(teams).where(inArray(teams.id, [match.homeTeamId, match.awayTeamId]));
-  const ps = await db.select().from(players).where(inArray(players.teamId, [match.homeTeamId, match.awayTeamId])).orderBy(asc(players.number));
-  const evs = await db.select().from(matchEvents).where(eq(matchEvents.matchId, match.id)).orderBy(asc(matchEvents.minute));
+  const role = await leagueRole(user, match.leagueId);
+  if (!allows(role, NEEDS.score)) redirect("/manage");
+  const league = (await db.query.leagues.findFirst({ where: eq(S.leagues.id, match.leagueId) }))!;
+  const ts = await db.select().from(S.teams).where(inArray(S.teams.id, [match.homeTeamId, match.awayTeamId]));
+  const ps = await db
+    .select()
+    .from(S.players)
+    .where(and(eq(S.players.seasonId, match.seasonId), inArray(S.players.teamId, [match.homeTeamId, match.awayTeamId])))
+    .orderBy(asc(S.players.number));
+  const evs = await db.select().from(S.matchEvents).where(eq(S.matchEvents.matchId, match.id)).orderBy(asc(S.matchEvents.minute));
   return {
     user,
+    role: role!,
     league,
     match,
     home: ts.find((t) => t.id === match.homeTeamId)!,
@@ -47,21 +71,35 @@ export async function loadManagedMatch(matchId: string) {
   };
 }
 
-export async function loadManagedTeam(teamId: string) {
-  const user = await requireStaff();
-  const team = await db.query.teams.findFirst({ where: eq(teams.id, teamId) });
+export async function loadManagedTeam(teamId: string, seasonId?: string) {
+  const user = await requireUser();
+  const team = await db.query.teams.findFirst({ where: eq(S.teams.id, teamId) });
   if (!team) notFound();
-  if (!(await canManageLeague(user, team.leagueId))) redirect("/manage");
-  const league = (await db.query.leagues.findFirst({ where: eq(leagues.id, team.leagueId) }))!;
-  const ps = await db.select().from(players).where(eq(players.teamId, team.id)).orderBy(asc(players.number));
-  return { user, league, team, players: ps };
+  const role = await leagueRole(user, team.leagueId);
+  if (!allows(role, NEEDS.manage)) redirect("/manage");
+  const league = (await db.query.leagues.findFirst({ where: eq(S.leagues.id, team.leagueId) }))!;
+  const seasons = await db.select().from(S.seasons).where(eq(S.seasons.leagueId, league.id)).orderBy(desc(S.seasons.sort));
+  const season = seasons.find((s) => s.id === seasonId) ?? currentSeason(seasons) ?? null;
+  const ps = season
+    ? await db.select().from(S.players).where(and(eq(S.players.teamId, team.id), eq(S.players.seasonId, season.id))).orderBy(asc(S.players.number))
+    : [];
+  return { user, role: role!, league, team, seasons, season, players: ps };
 }
 
 export async function leagueNews(leagueId: string) {
-  return db.select().from(news).where(eq(news.leagueId, leagueId)).orderBy(asc(news.createdAt));
+  return db.select().from(S.news).where(eq(S.news.leagueId, leagueId)).orderBy(desc(S.news.createdAt));
 }
 
-type M = typeof matches.$inferSelect;
+export async function leagueStaff(leagueId: string) {
+  return db
+    .select({ userId: S.users.id, name: S.users.name, email: S.users.email, role: S.leagueMembers.role })
+    .from(S.leagueMembers)
+    .innerJoin(S.users, eq(S.users.id, S.leagueMembers.userId))
+    .where(eq(S.leagueMembers.leagueId, leagueId))
+    .orderBy(asc(S.users.name));
+}
+
+type M = typeof S.matches.$inferSelect;
 /** Live matches plus unfinished ones kicking off within 36h either side; and past matches missing results. */
 export function matchDayBuckets(ms: M[]) {
   const now = Date.now();

@@ -6,8 +6,8 @@ import { createNews, deleteNews } from "../../../actions";
 
 export default async function ManageNews({ params }: PageProps<"/manage/l/[id]/news">) {
   const { id } = await params;
-  const { league } = await loadManagedLeague(id);
-  const items = (await leagueNews(league.id)).reverse();
+  const { league } = await loadManagedLeague(id, "manage");
+  const items = await leagueNews(league.id);
   return (
     <div className="grid gap-12 lg:grid-cols-[1fr_420px] lg:gap-16">
       <section>

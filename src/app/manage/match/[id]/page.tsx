@@ -5,26 +5,28 @@ import { ActionForm, ConfirmButton, SubmitButton } from "@/components/ActionForm
 import { QuickScore } from "@/components/QuickScore";
 import { TeamCrest } from "@/components/TeamCrest";
 import { toLocalInput } from "@/lib/format";
+import { allows, NEEDS } from "@/lib/permissions";
 import { addEvent, deleteEvent, deleteMatch, updateMatch } from "../../actions";
 
 const LABEL = { goal: "Goal", penalty: "Penalty goal", own_goal: "Own goal", yellow: "Yellow card", red: "Red card" } as const;
 
 export default async function ManageMatch({ params }: PageProps<"/manage/match/[id]">) {
   const { id } = await params;
-  const { league, match, home, away, players, events } = await loadManagedMatch(id);
+  const { league, role, match, home, away, players, events } = await loadManagedMatch(id);
+  const canManage = allows(role, NEEDS.manage);
   const tz = league.timezone;
   const pm = new Map(players.map((p) => [p.id, p]));
 
   return (
     <div className="space-y-12">
       <div>
-        <Link href={`/manage/l/${league.id}`} className="inline-flex items-center gap-2 text-sm text-steel hover:text-obsidian">
+        <Link href={`/manage/l/${league.id}?season=${match.seasonId}`} className="inline-flex items-center gap-2 text-sm text-steel hover:text-obsidian">
           <ArrowLeft className="size-4" /> {league.name}
         </Link>
         <h1 className="display mt-4 text-4xl md:text-6xl">
           {home.shortName} v {away.shortName}
         </h1>
-        <Link href={`/match/${match.id}`} className="mt-2 inline-block text-sm font-medium underline underline-offset-4">
+        <Link href={`/${league.slug}/m/${match.id}`} className="mt-2 inline-block text-sm font-medium underline underline-offset-4">
           View public match page
         </Link>
       </div>
@@ -108,6 +110,7 @@ export default async function ManageMatch({ params }: PageProps<"/manage/match/[
           </section>
         </div>
 
+        {canManage && (
         <section>
           <h2 className="mb-4 text-2xl font-medium tracking-tight">Match details</h2>
           <ActionForm action={updateMatch} className="space-y-4">
@@ -156,6 +159,7 @@ export default async function ManageMatch({ params }: PageProps<"/manage/match/[
             <ConfirmButton message="Delete this match and its goals and cards? This can't be undone.">Delete match</ConfirmButton>
           </form>
         </section>
+        )}
       </div>
     </div>
   );

@@ -4,9 +4,9 @@ import type { StandingRow } from "@/lib/standings";
 import { TeamCrest } from "./TeamCrest";
 import { FormBadges } from "./FormBadges";
 
-type Props = { rows: StandingRow[]; leagueSlug: string; compact?: boolean; promotion?: number; highlightTeamId?: string | null };
+type Props = { rows: StandingRow[]; leagueSlug: string; seasonQuery?: string; compact?: boolean; promotion?: number; highlightTeamId?: string | null };
 
-export function StandingsTable({ rows, leagueSlug, compact = false, promotion = 4, highlightTeamId }: Props) {
+export function StandingsTable({ rows, leagueSlug, seasonQuery, compact = false, promotion = 4, highlightTeamId }: Props) {
   return (
     <table className="w-full text-[15px]">
       <thead>
@@ -29,13 +29,13 @@ export function StandingsTable({ rows, leagueSlug, compact = false, promotion = 
             key={r.team.id}
             className={clsx(
               "border-b border-concrete transition hover:bg-mist",
-              r.position === promotion && "border-b-obsidian",
+              promotion > 0 && r.position === promotion && r.position < rows.length && "border-b-obsidian",
               highlightTeamId === r.team.id && "bg-mist",
             )}
           >
             <td className="tabular py-3 font-medium">{r.position}</td>
             <td className="py-3">
-              <Link href={`/l/${leagueSlug}/teams/${r.team.slug}`} className="flex min-w-0 items-center gap-3">
+              <Link href={`/${leagueSlug}/teams/${r.team.slug}${seasonQuery ? `?season=${seasonQuery}` : ""}`} className="flex min-w-0 items-center gap-3">
                 <TeamCrest team={r.team} size={24} />
                 <span className="truncate font-medium">{r.team.name}</span>
               </Link>

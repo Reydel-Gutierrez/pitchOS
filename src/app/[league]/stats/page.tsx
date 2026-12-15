@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { loadLeague } from "@/lib/league";
-import { discipline, topScorers } from "@/lib/stats";
-import { computeStandings } from "@/lib/standings";
+import { loadView, type SP } from "@/lib/league";
+import { ViewHeader } from "@/components/ViewHeader";
+import { discipline, divisionTables, topScorers } from "@/lib/stats";
 import { TeamCrest } from "@/components/TeamCrest";
 import { SectionTitle, EmptyState } from "@/components/SectionTitle";
 import { PageSkeleton } from "@/components/Skeleton";
@@ -10,19 +10,20 @@ import type { Team } from "@/db/schema";
 
 export const metadata: Metadata = { title: "Stats" };
 
-export default function StatsPage({ params }: PageProps<"/l/[slug]/stats">) {
+export default function StatsPage({ params, searchParams }: PageProps<"/[league]/stats">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Stats params={params} />
+      <Stats params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Stats({ params }: { params: Promise<{ slug: string }> }) {
-  const b = await loadLeague(params);
+async function Stats({ params, searchParams }: { params: Promise<{ league: string }>; searchParams: Promise<SP> }) {
+  const v = await loadView(params, searchParams);
+  const b = v.scoped;
   const scorers = topScorers(b).slice(0, 20);
   const cards = discipline(b).slice(0, 10);
-  const table = computeStandings(b.teams, b.matches, b.league);
+  const table = v.competition ? divisionTables(b, v.compDivisions, v.competition).flatMap((t) => t.rows) : [];
   const finished = b.matches.filter((m) => m.status === "finished");
   const totalGoals = finished.reduce((s, m) => s + (m.homeScore ?? 0) + (m.awayScore ?? 0), 0);
   const bestAttack = [...table].sort((a, b) => b.goalsFor - a.goalsFor)[0];
@@ -31,6 +32,7 @@ async function Stats({ params }: { params: Promise<{ slug: string }> }) {
 
   return (
     <div className="space-y-14">
+      <ViewHeader view={v} path="stats" />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Goals scored" value={totalGoals} />
         <Stat label="Goals per match" value={finished.length ? (totalGoals / finished.length).toFixed(2) : "–"} />

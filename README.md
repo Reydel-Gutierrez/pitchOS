@@ -7,12 +7,22 @@ PitchOS is a soccer league hosting and management platform. It is fast and phone
 
 ## Who can do what
 
-| Role | Can |
-| --- | --- |
-| Visitor (no account) | See everything public: live scores, fixtures, results, table, top scorers, teams, squads, news |
-| Fan (optional account) | Pick a favorite team, shown on their account page |
-| Manager | For their assigned leagues: generate the schedule, add or edit matches, live score with one tap, goals and cards, teams, squads, news, league settings |
-| Admin | Everything, plus creating and deleting leagues, adding users, changing roles, assigning managers |
+Every league gets its own page at `/<league-slug>` with its name, logo, banner and color, plus a small "Powered by PitchOS" credit. The home page lists and searches every league.
+
+| Role | Scope | Can |
+| --- | --- | --- |
+| Visitor | Everything public | Live scores, fixtures, results, tables, stats, teams, squads, news and past seasons, with no account |
+| Fan | Their own account | Follow any number of leagues and teams; "My PitchOS" shows their live, next and last matches |
+| Scorekeeper | One league | Live scores, goals and cards on match day |
+| Manager | One league | Plus seasons, competitions, divisions, teams, squads, schedules, news |
+| Owner | One league | Plus staff, branding (logo, banner, color, address) and settings |
+| Platform admin | All leagues | Everything, plus creating and deleting leagues and managing every user |
+
+League roles are stored per league, so one person can own one league and keep score in another. Every page and server action loads the record first and checks the user's role in *that record's* league, so a form id from one league can never touch another. `npm run test:isolation` checks this against a running server.
+
+Seasons keep their history: each season has competitions (a league table or a cup), each competition has divisions, and teams are placed in a division per season. Public pages switch seasons with `?season=<slug>`.
+
+Uploaded logos, banners and crests are stored in the database (PNG, JPEG, WebP or GIF up to 2 MB) and served from `/media/<id>`, so no extra storage account is needed.
 
 ## Run it locally
 
@@ -23,9 +33,9 @@ npm run setup                   # creates the database and a demo league
 npm run dev                     # http://localhost:3000
 ```
 
-The demo seed creates two local logins (see `scripts/seed.mts`): an admin and a manager. Change or remove them before going live, or set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Run `npm run db:seed -- --force` to wipe and reseed.
+The demo seed creates three leagues and five local logins, all listed in `scripts/seed.mts`: a platform admin, a league owner, a manager, a scorekeeper and a fan. Change or remove them before going live, or set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Run `npm run db:seed -- --force` to wipe and reseed.
 
-To start with an empty site instead of the demo: run `npm run db:migrate`, then create your admin with the seed variables and delete the demo league from Settings.
+To start with an empty site instead of the demo: run `npm run db:migrate`, then create your admin with the seed variables and delete the demo leagues from Branding & settings.
 
 ## Deploy (Vercel + Turso, both have free tiers)
 

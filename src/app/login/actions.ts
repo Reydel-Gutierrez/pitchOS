@@ -17,7 +17,8 @@ export async function login(_: ActionState, fd: FormData): Promise<ActionState> 
   const ok = await bcrypt.compare(password, user?.passwordHash ?? "$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinv");
   if (!user || !ok) return { error: "That email and password don't match." };
   await setSession({ userId: user.id });
-  redirect(user.role === "fan" ? "/account" : "/manage");
+  const staff = user.role === "admin" || !!(await db.query.leagueMembers.findFirst({ where: eq(schema.leagueMembers.userId, user.id) }));
+  redirect(staff ? "/manage" : "/account");
 }
 
 const signupSchema = z.object({
@@ -33,7 +34,7 @@ export async function signup(_: ActionState, fd: FormData): Promise<ActionState>
   if (exists) return { error: "An account with that email already exists. Try signing in." };
   const [user] = await db
     .insert(schema.users)
-    .values({ name: parsed.data.name, email: parsed.data.email, passwordHash: await bcrypt.hash(parsed.data.password, 10), role: "fan" })
+    .values({ name: parsed.data.name, email: parsed.data.email, passwordHash: await bcrypt.hash(parsed.data.password, 10) })
     .returning();
   await setSession({ userId: user.id });
   redirect("/account");
@@ -42,14 +43,6 @@ export async function signup(_: ActionState, fd: FormData): Promise<ActionState>
 export async function logout() {
   await clearSession();
   redirect("/");
-}
-
-export async function setFavoriteTeam(_: ActionState, fd: FormData): Promise<ActionState> {
-  const { userId } = await getSession();
-  if (!userId) redirect("/login");
-  const teamId = str(fd, "teamId") || null;
-  await db.update(schema.users).set({ favoriteTeamId: teamId }).where(eq(schema.users.id, userId));
-  return { ok: "Saved your team." };
 }
 
 export async function changePassword(_: ActionState, fd: FormData): Promise<ActionState> {
