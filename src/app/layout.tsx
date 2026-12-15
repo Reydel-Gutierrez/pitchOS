@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Inter, Jost } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
-import { Logo, SITE_NAME } from "@/components/Logo";
+import { CREATOR, Logo, SITE_NAME } from "@/components/Logo";
 import { UserMenu } from "@/components/UserMenu";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -11,7 +11,10 @@ const jost = Jost({ subsets: ["latin"], weight: ["500"], variable: "--font-jost"
 
 export const metadata: Metadata = {
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
-  description: "Live scores, fixtures, standings and stats for your league.",
+  description: "PitchOS hosts soccer leagues: live scores, fixtures, standings, stats and league management.",
+  authors: [{ name: "Reydel Gutierrez" }],
+  creator: "Reydel Gutierrez",
+  applicationName: SITE_NAME,
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
 };
 
@@ -40,7 +43,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <footer className="mt-16 border-t border-concrete">
           <div className="mx-auto max-w-[1440px] px-5 pb-28 pt-10 text-sm text-steel md:px-12 md:pb-12">
-            <p>© {SITE_NAME}. Fixtures, results and standings, updated live.</p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
+              <p>{SITE_NAME}: soccer league hosting and management.</p>
+              <p>Created by {CREATOR}. © 2026</p>
+            </div>
           </div>
         </footer>
       </body>

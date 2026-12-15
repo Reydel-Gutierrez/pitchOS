@@ -4,7 +4,7 @@ import { sealData, unsealData } from "iron-session";
 
 export type SessionData = { userId?: string };
 
-const COOKIE_NAME = "golazo_session";
+const COOKIE_NAME = "pitchos_session";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
 function password() {

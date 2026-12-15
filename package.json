@@ -1,5 +1,5 @@
 {
-  "name": "golazo",
+  "name": "pitchos",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -35,5 +35,7 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5"
-  }
+  },
+  "author": "Reydel Gutierrez",
+  "description": "PitchOS: a multi-league soccer hosting and management platform"
 }

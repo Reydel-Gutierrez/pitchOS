@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? "Golazo";
+export const CREATOR = "Reydel Gutierrez";
+export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? "PitchOS";
 
 export function Logo() {
   return (
@@ -10,7 +11,7 @@ export function Logo() {
         <path d="M12 6.2 15.4 8.7 14.1 12.7H9.9L8.6 8.7Z" fill="#fff" />
         <path d="M12 1v5.2M15.4 8.7l5.3-1.8M14.1 12.7l3.3 4.6M9.9 12.7l-3.3 4.6M8.6 8.7 3.3 6.9" stroke="#fff" strokeWidth="1.2" />
       </svg>
-      <span className="display text-2xl leading-none">{SITE_NAME}</span>
+      <span className="font-display text-2xl font-medium leading-none tracking-tight">{SITE_NAME}</span>
     </Link>
   );
 }

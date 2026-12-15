@@ -1,6 +1,9 @@
-# Golazo: league website
+# PitchOS
 
-A fast, phone-first website for running a soccer league. Visitors see live scores, fixtures, standings, stats, teams and squads without an account. Managers run match day from their phone. Admins manage everything.
+Created by **Reydel Gutierrez**.
+
+
+PitchOS is a soccer league hosting and management platform. It is fast and phone-first. Visitors see live scores, fixtures, standings, stats, teams and squads without an account. Managers run match day from their phone. Admins manage everything.
 
 ## Who can do what
 
@@ -39,3 +42,7 @@ Public pages are cached and tagged per league; every manager action invalidates 
 ## Design
 
 Monochrome gallery style: white pages, black type, hairline dividers, pill buttons, square cards, no shadows. The only color on screen comes from the clubs' own colors (generated crests and team pages), plus a red live marker.
+
+## Credits
+
+PitchOS was created by Reydel Gutierrez. © 2026 Reydel Gutierrez. All rights reserved.

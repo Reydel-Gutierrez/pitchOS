@@ -5,7 +5,7 @@ export default defineConfig({
   out: "./drizzle",
   dialect: process.env.DATABASE_AUTH_TOKEN ? "turso" : "sqlite",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "file:./data/golazo.db",
+    url: process.env.DATABASE_URL ?? "file:./data/pitchos.db",
     authToken: process.env.DATABASE_AUTH_TOKEN,
   } as { url: string },
 });

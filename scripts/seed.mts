@@ -1,8 +1,8 @@
 /**
  * Seeds a demo league so the app looks alive on first run.
  * Local-only demo logins (change or remove before going live):
- *   admin@golazo.local   / golazo-admin
- *   manager@golazo.local / golazo-manager
+ *   admin@pitchos.local   / pitchos-admin
+ *   manager@pitchos.local / pitchos-manager
  * Override with SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD.
  */
 import bcrypt from "bcryptjs";
@@ -32,8 +32,8 @@ for (const t of [matchEvents, matches, players, teams, news, leagueManagers, lea
   await db.delete(t);
 }
 
-const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@golazo.local";
-const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "golazo-admin";
+const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@pitchos.local";
+const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "pitchos-admin";
 const [admin] = await db
   .insert(users)
   .values({ email: adminEmail, name: "League Admin", role: "admin", passwordHash: await bcrypt.hash(adminPassword, 10) })
@@ -41,10 +41,10 @@ const [admin] = await db
 const [manager] = await db
   .insert(users)
   .values({
-    email: "manager@golazo.local",
+    email: "manager@pitchos.local",
     name: "Sam Manager",
     role: "manager",
-    passwordHash: await bcrypt.hash("golazo-manager", 10),
+    passwordHash: await bcrypt.hash("pitchos-manager", 10),
   })
   .returning();
 
@@ -149,5 +149,5 @@ await db.insert(news).values([
 
 console.log(`✓ Seeded "${league.name}" with ${insertedTeams.length} teams and ${rounds.flat().length} matches`);
 console.log(`  Admin login:   ${adminEmail}`);
-console.log(`  Manager login: manager@golazo.local`);
+console.log(`  Manager login: manager@pitchos.local`);
 void admin;

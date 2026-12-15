@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import { createClient } from "@libsql/client";
 import * as schema from "./schema";
 
-const url = process.env.DATABASE_URL ?? "file:./data/golazo.db";
+const url = process.env.DATABASE_URL ?? "file:./data/pitchos.db";
 
 const globalForDb = globalThis as unknown as { __libsql?: ReturnType<typeof createClient> };
 const client =
