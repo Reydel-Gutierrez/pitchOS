@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Golazo: league website
 
-## Getting Started
+A fast, phone-first website for running a soccer league. Visitors see live scores, fixtures, standings, stats, teams and squads without an account. Managers run match day from their phone. Admins manage everything.
 
-First, run the development server:
+## Who can do what
+
+| Role | Can |
+| --- | --- |
+| Visitor (no account) | See everything public: live scores, fixtures, results, table, top scorers, teams, squads, news |
+| Fan (optional account) | Pick a favorite team, shown on their account page |
+| Manager | For their assigned leagues: generate the schedule, add or edit matches, live score with one tap, goals and cards, teams, squads, news, league settings |
+| Admin | Everything, plus creating and deleting leagues, adding users, changing roles, assigning managers |
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local      # then set SESSION_PASSWORD (openssl rand -hex 32)
+npm run setup                   # creates the database and a demo league
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The demo seed creates two local logins (see `scripts/seed.mts`): an admin and a manager. Change or remove them before going live, or set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Run `npm run db:seed -- --force` to wipe and reseed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To start with an empty site instead of the demo: run `npm run db:migrate`, then create your admin with the seed variables and delete the demo league from Settings.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploy (Vercel + Turso, both have free tiers)
 
-## Learn More
+1. Create a Turso database, and copy its `libsql://` URL and an auth token.
+2. Set `DATABASE_URL` and `DATABASE_AUTH_TOKEN` locally, then run `npm run db:migrate` and `npm run db:seed` once against it.
+3. Import the repo in Vercel, and add `SESSION_PASSWORD`, `DATABASE_URL`, `DATABASE_AUTH_TOKEN` and `NEXT_PUBLIC_SITE_NAME` as environment variables.
 
-To learn more about Next.js, take a look at the following resources:
+## Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Next.js 16 (App Router, Cache Components), Tailwind CSS 4, Drizzle ORM on libSQL/SQLite, iron-session cookies, bcrypt passwords.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Public pages are cached and tagged per league; every manager action invalidates the tag, so scores and tables update instantly for everyone. All authorization is enforced on the server in each page and action.
 
-## Deploy on Vercel
+## Design
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Monochrome gallery style: white pages, black type, hairline dividers, pill buttons, square cards, no shadows. The only color on screen comes from the clubs' own colors (generated crests and team pages), plus a red live marker.
