@@ -1,26 +1,16 @@
-import { X } from "lucide-react";
 import { loadManagedLeague } from "@/lib/manage-data";
 import { allows, NEEDS } from "@/lib/permissions";
 import { ActionForm, ConfirmButton, SubmitButton } from "@/components/ActionForm";
 import { ManageSeasonBar } from "@/components/ManageSeasonBar";
-import {
-  createCompetition,
-  createDivision,
-  createSeason,
-  deleteCompetition,
-  deleteDivision,
-  deleteSeason,
-  renameDivision,
-  updateCompetition,
-  updateSeason,
-} from "../../../actions";
+import { createSeason, deleteSeason, updateCompetition, updateSeason } from "../../../actions";
 
 export default async function ManageSeasons({ params, searchParams }: PageProps<"/manage/l/[id]/seasons">) {
   const { id } = await params;
   const sp = await searchParams;
   const seasonId = typeof sp.season === "string" ? sp.season : undefined;
-  const { league, role, seasons, season, seasonComps, seasonDivs, entries, matches } = await loadManagedLeague(id, "manage", seasonId);
+  const { league, role, seasons, season, seasonComps, entries, matches } = await loadManagedLeague(id, "manage", seasonId);
   const isOwner = allows(role, NEEDS.own);
+  const table = seasonComps.find((c) => c.type === "league") ?? seasonComps[0];
 
   return (
     <div>
@@ -52,96 +42,35 @@ export default async function ManageSeasons({ params, searchParams }: PageProps<
                 </p>
               </section>
 
-              {seasonComps.map((c) => {
-                const divs = seasonDivs.filter((d) => d.competitionId === c.id);
-                return (
-                  <section key={c.id} className="border-t border-obsidian pt-5">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-sm text-steel">{c.type === "cup" ? "Cup" : "League"} competition</p>
-                        <h3 className="text-xl font-medium">{c.name}</h3>
-                      </div>
-                      {seasonComps.length > 1 && (
-                        <form action={deleteCompetition}>
-                          <input type="hidden" name="competitionId" value={c.id} />
-                          <ConfirmButton className="btn-sm" message={`Delete ${c.name}? Its divisions and matches will be removed.`}>Delete</ConfirmButton>
-                        </form>
-                      )}
+              {table && (
+                <section className="border-t border-obsidian pt-5">
+                  <p className="text-sm text-steel">One table per league</p>
+                  <h3 className="text-xl font-medium">Table rules</h3>
+                  <ActionForm action={updateCompetition} className="mt-4 grid grid-cols-3 items-end gap-3 sm:grid-cols-[110px_110px_130px_auto]">
+                    <input type="hidden" name="competitionId" value={table.id} />
+                    <input type="hidden" name="name" value={table.name} />
+                    <div>
+                      <label className="label" htmlFor="c-w">Win pts</label>
+                      <input className="input" type="number" min={0} id="c-w" name="pointsWin" defaultValue={table.pointsWin} />
                     </div>
-                    <ActionForm action={updateCompetition} className="mt-4 grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_90px_90px_110px_auto]">
-                      <input type="hidden" name="competitionId" value={c.id} />
-                      <div className="col-span-2 sm:col-span-1">
-                        <label className="label" htmlFor={`c-n-${c.id}`}>Name</label>
-                        <input className="input" id={`c-n-${c.id}`} name="name" defaultValue={c.name} />
-                      </div>
-                      <div>
-                        <label className="label" htmlFor={`c-w-${c.id}`}>Win pts</label>
-                        <input className="input" type="number" min={0} id={`c-w-${c.id}`} name="pointsWin" defaultValue={c.pointsWin} />
-                      </div>
-                      <div>
-                        <label className="label" htmlFor={`c-d-${c.id}`}>Draw pts</label>
-                        <input className="input" type="number" min={0} id={`c-d-${c.id}`} name="pointsDraw" defaultValue={c.pointsDraw} />
-                      </div>
-                      <div>
-                        <label className="label" htmlFor={`c-p-${c.id}`}>Playoff line</label>
-                        <input className="input" type="number" min={0} id={`c-p-${c.id}`} name="playoffSpots" defaultValue={c.playoffSpots} />
-                      </div>
-                      <SubmitButton variant="ghost">Save</SubmitButton>
-                    </ActionForm>
-                    <h4 className="mb-2 mt-6 font-medium">Divisions</h4>
-                    <ul className="border-t border-concrete">
-                      {divs.map((d) => (
-                        <li key={d.id} className="flex items-center gap-2 border-b border-concrete py-2">
-                          <form action={renameDivision} className="flex flex-1 items-center gap-2">
-                            <input type="hidden" name="divisionId" value={d.id} />
-                            <input className="input min-w-0 flex-1 !py-2" name="name" defaultValue={d.name} aria-label="Division name" />
-                            <span className="shrink-0 text-sm text-steel">{entries.filter((e) => e.divisionId === d.id).length} teams</span>
-                            <button className="btn-ghost btn-sm">Rename</button>
-                          </form>
-                          {divs.length > 1 && (
-                            <form action={deleteDivision}>
-                              <input type="hidden" name="divisionId" value={d.id} />
-                              <button className="grid size-9 place-items-center rounded-full hover:bg-mist" aria-label={`Delete ${d.name}`}>
-                                <X className="size-4" />
-                              </button>
-                            </form>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                    <ActionForm action={createDivision} className="mt-3 flex gap-2" resetOnSuccess>
-                      <input type="hidden" name="competitionId" value={c.id} />
-                      <input className="input !py-2" name="name" placeholder="New division, e.g. Championship" aria-label="New division name" required />
-                      <SubmitButton variant="ghost" className="btn-sm shrink-0">Add division</SubmitButton>
-                    </ActionForm>
-                  </section>
-                );
-              })}
-
-              <section className="bg-mist p-5">
-                <h3 className="text-xl font-medium">Add a competition</h3>
-                <p className="mt-1 text-sm text-steel">Run a cup or playoffs alongside the league in {season.name}.</p>
-                <ActionForm action={createCompetition} className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_170px_auto]" resetOnSuccess>
-                  <input type="hidden" name="seasonId" value={season.id} />
-                  <div>
-                    <label className="label" htmlFor="nc-name">Name</label>
-                    <input className="input" id="nc-name" name="name" placeholder="Summer Cup" required />
-                  </div>
-                  <div>
-                    <label className="label" htmlFor="nc-type">Type</label>
-                    <select className="input" id="nc-type" name="type">
-                      <option value="league">League table</option>
-                      <option value="cup">Cup</option>
-                    </select>
-                  </div>
-                  <SubmitButton>Add</SubmitButton>
-                </ActionForm>
-              </section>
+                    <div>
+                      <label className="label" htmlFor="c-d">Draw pts</label>
+                      <input className="input" type="number" min={0} id="c-d" name="pointsDraw" defaultValue={table.pointsDraw} />
+                    </div>
+                    <div>
+                      <label className="label" htmlFor="c-p">Playoff line</label>
+                      <input className="input" type="number" min={0} id="c-p" name="playoffSpots" defaultValue={table.playoffSpots} />
+                    </div>
+                    <SubmitButton variant="ghost" className="col-span-3 sm:col-span-1">Save</SubmitButton>
+                  </ActionForm>
+                  <p className="mt-2 text-sm text-steel">The playoff line draws a mark under that position in the public table. Use 0 for none.</p>
+                </section>
+              )}
 
               {isOwner && seasons.length > 1 && (
                 <form action={deleteSeason} className="border-t border-concrete pt-6">
                   <input type="hidden" name="seasonId" value={season.id} />
-                  <ConfirmButton message={`Delete ${season.name}, with its competitions, rosters and matches? This can't be undone.`}>Delete season</ConfirmButton>
+                  <ConfirmButton message={`Delete ${season.name}, with its table, rosters and matches? This can't be undone.`}>Delete season</ConfirmButton>
                 </form>
               )}
             </>
@@ -167,7 +96,7 @@ export default async function ManageSeasons({ params, searchParams }: PageProps<
                     {seasons.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                     <option value="">Start empty</option>
                   </select>
-                  <p className="mt-1.5 text-sm text-steel">Copies competitions, divisions and which team plays where.</p>
+                  <p className="mt-1.5 text-sm text-steel">Copies the table rules and which teams take part.</p>
                 </div>
               )}
               {seasons.length > 0 && (

@@ -38,7 +38,7 @@ export default async function ManageSchedule({ params, searchParams }: PageProps
       <EmptyState title="No seasons yet">
         {canManage ? (
           <>
-            Create one on <Link className="underline" href={`${base}/seasons`}>Seasons &amp; divisions</Link>.
+            Create one on <Link className="underline" href={`${base}/seasons`}>Seasons</Link>.
           </>
         ) : (
           "A manager needs to create the first season."
@@ -69,10 +69,10 @@ export default async function ManageSchedule({ params, searchParams }: PageProps
                 "A manager needs to build the schedule first."
               ) : entries.length < 2 ? (
                 <>
-                  Start by <Link className="underline" href={`${base}/teams?${seasonQ}`}>adding teams</Link> to a division, then generate a schedule.
+                  Start by <Link className="underline" href={`${base}/teams?${seasonQ}`}>adding teams</Link> to the season, then generate a schedule.
                 </>
               ) : (
-                "Generate a full round-robin schedule for a division in one step."
+                "Generate a full round-robin schedule for the season in one step."
               )}
             </EmptyState>
           )}
@@ -116,7 +116,7 @@ export default async function ManageSchedule({ params, searchParams }: PageProps
           <aside className="space-y-10">
             <section className="bg-mist p-5">
               <h2 className="text-xl font-medium">Generate schedule</h2>
-              <p className="mt-1 text-sm text-steel">Every team in the division plays every other team. Played matches are always kept.</p>
+              <p className="mt-1 text-sm text-steel">Every team plays every other team. Played matches are always kept.</p>
               <ActionForm action={generateSchedule} className="mt-5 space-y-4">
                 <DivisionSelect id="g-div" divisions={seasonDivs} label={divName} value={divFilter} />
                 <div>

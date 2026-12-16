@@ -72,14 +72,17 @@ const positions = ["GK", "DF", "DF", "DF", "DF", "MF", "MF", "MF", "MF", "FW", "
 type TeamDef = readonly [string, string, string, string];
 type DivisionDef = { name: string; teams: TeamDef[] };
 /** Dates relative to today so the demo always has results, a live match and upcoming fixtures. */
-function weeksAgo(weeks: number, hourOffset = 0) {
-  const d = new Date(Date.now() - weeks * 7 * 86400000 - 30 * 60000 + hourOffset * 3600000);
-  d.setUTCMinutes(0, 0, 0);
+/** Matchday start `weeks` before the latest `weekday` (0 = Sunday, UTC) at `hour`:`minute` UTC, so seeded fixtures land on the league's real game day. */
+function weeksAgo(weeks: number, weekday = 0, hour = 15, minute = 0) {
+  const d = new Date();
+  d.setUTCHours(hour, minute, 0, 0);
+  while (d.getUTCDay() !== weekday || d.getTime() > Date.now()) d.setUTCDate(d.getUTCDate() - 1);
+  d.setUTCDate(d.getUTCDate() - weeks * 7);
   return d.toISOString();
 }
 
 type SeasonDef = { name: string; status: "current" | "archived"; start: string; divisions: DivisionDef[]; liveNow?: boolean };
-type LeagueDef = { name: string; city: string; location: string; description: string; color: string; featured?: boolean; women?: boolean; seasons: SeasonDef[] };
+type LeagueDef = { name: string; city: string; location: string; description: string; color: string; featured?: boolean; women?: boolean; slotMinutes?: number; seasons: SeasonDef[] };
 
 async function seedLeague(def: LeagueDef) {
   const [league] = await db
@@ -102,7 +105,7 @@ async function seedLeague(def: LeagueDef) {
       .insert(S.seasons)
       .values({ leagueId: league.id, name: sd.name, slug: slugify(sd.name), status: sd.status, sort: si })
       .returning();
-    const [comp] = await db.insert(S.competitions).values({ leagueId: league.id, seasonId: season.id, name: "League", slug: "league", type: "league", playoffSpots: sd.divisions.length > 1 ? 2 : 4 }).returning();
+    const [comp] = await db.insert(S.competitions).values({ leagueId: league.id, seasonId: season.id, name: "League", slug: "league", type: "league", playoffSpots: 4 }).returning();
     let liveSet = !sd.liveNow;
     for (const [di, dd] of sd.divisions.entries()) {
       const [division] = await db.insert(S.divisions).values({ leagueId: league.id, competitionId: comp.id, name: dd.name, sort: di }).returning();
@@ -138,7 +141,7 @@ async function seedLeague(def: LeagueDef) {
       for (let r = 0; r < rounds.length; r++) {
         for (let i = 0; i < rounds[r].length; i++) {
           const [home, away] = rounds[r][i];
-          let kickoff = new Date(start + r * 7 * 86400000 + i * 2 * 3600000 + di * 3600000);
+          let kickoff = new Date(start + r * 7 * 86400000 + i * (def.slotMinutes ?? 120) * 60000 + di * 3600000);
           const played = sd.status === "archived" || kickoff.getTime() + 2 * 3600000 < now;
           let status: "scheduled" | "finished" | "live" = played ? "finished" : "scheduled";
           if (!played && !liveSet) {
@@ -175,50 +178,23 @@ async function seedLeague(def: LeagueDef) {
   return { league, teams: teamBySlug };
 }
 
+const splTeams: TeamDef[] = [
+  ["Atlético Palmetto", "PAL", "#e11d48", "#ffffff"], ["Real Coral", "COR", "#f97316", "#1e293b"], ["Deportivo Brisas", "BRI", "#0ea5e9", "#ffffff"],
+  ["Inter Bayside", "BAY", "#1d4ed8", "#facc15"], ["Sporting Laguna", "LAG", "#16a34a", "#ffffff"], ["Olympique Cayo", "CAY", "#7c3aed", "#f5f5f5"],
+  ["Unión Tropical", "TRO", "#facc15", "#111827"], ["Racing Key", "KEY", "#0f172a", "#38bdf8"], ["Ciudad Sol", "SOL", "#ea580c", "#fde047"],
+];
+
 const spl = await seedLeague({
   name: "Sunday Premier League",
   city: "Miami",
   location: "Tropical Park Fields",
-  description: "Twelve clubs, two divisions, one trophy. Every Sunday under the lights.",
+  description: "Ten clubs, one table, one trophy. Every Sunday under the lights.",
   color: "#16a34a",
   featured: true,
   seasons: [
-    {
-      name: "2025–26",
-      status: "archived",
-      start: "2025-09-07T15:00:00Z",
-      divisions: [
-        {
-          name: "Premier",
-          teams: [
-            ["Atlético Palmetto", "PAL", "#e11d48", "#ffffff"], ["Real Coral", "COR", "#f97316", "#1e293b"], ["Deportivo Brisas", "BRI", "#0ea5e9", "#ffffff"],
-            ["Inter Bayside", "BAY", "#1d4ed8", "#facc15"], ["Sporting Laguna", "LAG", "#16a34a", "#ffffff"], ["Olympique Cayo", "CAY", "#7c3aed", "#f5f5f5"],
-          ],
-        },
-      ],
-    },
-    {
-      name: "2026–27",
-      status: "current",
-      start: weeksAgo(6),
-      liveNow: true,
-      divisions: [
-        {
-          name: "Premier",
-          teams: [
-            ["Atlético Palmetto", "PAL", "#e11d48", "#ffffff"], ["Real Coral", "COR", "#f97316", "#1e293b"], ["Deportivo Brisas", "BRI", "#0ea5e9", "#ffffff"],
-            ["Inter Bayside", "BAY", "#1d4ed8", "#facc15"], ["Sporting Laguna", "LAG", "#16a34a", "#ffffff"], ["FC Mangrove", "MAN", "#065f46", "#a3e635"],
-          ],
-        },
-        {
-          name: "Championship",
-          teams: [
-            ["Olympique Cayo", "CAY", "#7c3aed", "#f5f5f5"], ["Unión Tropical", "TRO", "#facc15", "#111827"], ["Racing Key", "KEY", "#0f172a", "#38bdf8"],
-            ["Ciudad Sol", "SOL", "#ea580c", "#fde047"], ["Marea Roja", "MAR", "#b91c1c", "#ffffff"], ["Juventud Ríos", "RIO", "#0d9488", "#ffffff"],
-          ],
-        },
-      ],
-    },
+    { name: "2025–26", status: "archived", start: "2025-09-07T15:00:00Z", divisions: [{ name: "League", teams: splTeams.concat([["Juventud Ríos", "RIO", "#0d9488", "#ffffff"]]) }] },
+    // FC Mangrove joined this season, replacing Juventud Ríos.
+    { name: "2026–27", status: "current", start: weeksAgo(6), liveNow: true, divisions: [{ name: "League", teams: splTeams.concat([["FC Mangrove", "MAN", "#065f46", "#a3e635"]]) }] },
   ],
 });
 
@@ -227,16 +203,17 @@ const bfn = await seedLeague({
   city: "Miami",
   location: "Bayside Indoor Arena",
   description: "Fast, five-a-side futsal every Wednesday night.",
+  slotMinutes: 60,
   color: "#2563eb",
   seasons: [
     {
       name: "Winter 2026",
       status: "current",
-      start: weeksAgo(4, 2),
+      start: weeksAgo(3, 3, 23, 30),
       liveNow: false,
       divisions: [
         {
-          name: "Open",
+          name: "League",
           teams: [
             ["Los Halcones", "HAL", "#111827", "#f59e0b"], ["Night Owls FC", "OWL", "#4338ca", "#e0e7ff"], ["Cortadito United", "CTD", "#78350f", "#fef3c7"],
             ["Brickell Ballers", "BRK", "#be123c", "#fecdd3"], ["Little Havana SC", "LHV", "#047857", "#fef9c3"], ["Wynwood Walls", "WYN", "#db2777", "#111827"],
@@ -258,11 +235,11 @@ await seedLeague({
     {
       name: "Fall 2026",
       status: "current",
-      start: weeksAgo(7, 1),
+      start: weeksAgo(6, 6, 14),
       liveNow: true,
       divisions: [
         {
-          name: "Division 1",
+          name: "League",
           teams: [
             ["Westside Wildcats", "WIL", "#9333ea", "#ffffff"], ["Riverbend Rovers", "RIV", "#0369a1", "#bae6fd"], ["Harbor Lights", "HAR", "#ca8a04", "#111827"],
             ["Coastal Comets", "COM", "#0891b2", "#ffffff"], ["Palm Grove FC", "PGF", "#15803d", "#dcfce7"], ["Sunset Strikers", "SUN", "#ea580c", "#ffffff"],

@@ -52,35 +52,39 @@ async function MatchView({ params }: { params: Promise<{ league: string; id: str
 
   return (
     <div className="-mx-5 -mt-10 md:-mx-12 md:-mt-12">
-      <section className="bg-mist">
+      <section className="relative isolate overflow-hidden bg-obsidian text-paper">
+        <div
+          className="absolute inset-0 -z-10 opacity-60"
+          style={{ background: `radial-gradient(ellipse 40% 90% at 8% 60%, ${home.color}, transparent 70%), radial-gradient(ellipse 40% 90% at 92% 60%, ${away.color}, transparent 70%)` }}
+        />
         <div className="px-5 pb-12 pt-6 md:px-12 md:pb-16">
-          <Link href={leagueHref(slug, "matches", sq)} className="inline-flex items-center gap-2 text-sm text-steel hover:text-obsidian">
+          <Link href={leagueHref(slug, "matches", sq)} className="inline-flex items-center gap-2 text-sm text-paper/60 hover:text-paper">
             <ArrowLeft className="size-4" /> All matches
           </Link>
-          <div className="mt-6 flex flex-col items-center text-center">
-            <p className="text-sm text-steel">
-              {[comp?.name, div?.name, `Matchday ${match.round}`].filter(Boolean).join(" · ")}
+          <div className="mt-4 flex flex-col items-center text-center">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-paper/60">
+              {[comp && meta.competitions.filter((c) => c.seasonId === season.id).length > 1 ? comp.name : null, div && meta.divisions.filter((x) => x.competitionId === div.competitionId).length > 1 ? div.name : null, `Matchday ${match.round}`].filter(Boolean).join(" · ")}
             </p>
-            <p className="mt-1 text-sm text-steel">{fmtLongDay(match.kickoff, tz)}</p>
+            <p className="mt-1 text-sm text-paper/70">{fmtLongDay(match.kickoff, tz)}</p>
             <div className="mt-3">
               {match.status === "scheduled" ? (
                 <span className="text-sm font-medium">Kick-off {match.kickoff ? fmtTime(match.kickoff, tz) : "TBD"}</span>
               ) : (
-                <StatusPill status={match.status} />
+                <StatusPill status={match.status} className={match.status === "finished" ? "!bg-paper !text-obsidian" : undefined} />
               )}
             </div>
           </div>
-          <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-start gap-3 md:gap-10">
+          <div className="mx-auto mt-8 grid max-w-5xl grid-cols-[1fr_auto_1fr] items-start gap-3 md:gap-10">
             <Side team={home} href={leagueHref(slug, `teams/${home.slug}`, sq)} scorers={scorers(home.id)} />
-            <div className="display tabular pt-4 text-6xl md:pt-2 md:text-[120px]">
+            <div className="display tabular whitespace-nowrap pt-3 text-6xl md:pt-4 md:text-[120px]">
               {scored ? (
                 <>
                   {match.homeScore ?? 0}
-                  <span className="mx-2 text-faint md:mx-4">–</span>
+                  <span className="mx-2 text-paper/30 md:mx-4">–</span>
                   {match.awayScore ?? 0}
                 </>
               ) : (
-                <span className="text-faint">vs</span>
+                <span className="text-paper/40">vs</span>
               )}
             </div>
             <Side team={away} href={leagueHref(slug, `teams/${away.slug}`, sq)} scorers={scorers(away.id)} />
@@ -166,12 +170,11 @@ function Side({ team, href, scorers }: { team: Team; href: string; scorers: stri
   return (
     <div className="flex flex-col items-center text-center">
       <Link href={href} className="flex flex-col items-center gap-3">
-        <TeamCrest team={team} size={72} className="md:hidden" />
-        <TeamCrest team={team} size={112} className="hidden md:block" />
+        <TeamCrest team={team} size={112} className="size-[72px] drop-shadow-[0_10px_24px_rgba(0,0,0,0.5)] md:size-28" />
         <span className="text-base font-medium md:text-2xl">{team.name}</span>
       </Link>
       {scorers.length > 0 && (
-        <ul className="mt-3 space-y-0.5 text-xs text-steel md:text-sm">
+        <ul className="mt-3 space-y-0.5 text-xs text-paper/70 md:text-sm">
           {scorers.map((s, i) => (
             <li key={i}>{s}</li>
           ))}

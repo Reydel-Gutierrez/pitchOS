@@ -63,7 +63,7 @@ export default async function ManageSettings({ params }: PageProps<"/manage/l/[i
             <SubmitButton>Save settings</SubmitButton>
           </div>
         </ActionForm>
-        <p className="mt-6 text-sm text-steel">Points for a win or draw are set per competition, on Seasons &amp; divisions.</p>
+        <p className="mt-6 text-sm text-steel">Points for a win or draw are set per season, on Seasons.</p>
       </section>
 
       <aside className="space-y-10">

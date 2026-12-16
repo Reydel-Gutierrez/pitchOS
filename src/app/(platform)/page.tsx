@@ -277,7 +277,7 @@ export default async function PlatformHome() {
             </div>
             <ol className="grid gap-px bg-paper/15 sm:grid-cols-3">
               {[
-                [CalendarCheck, "Schedule in one click", "Round-robin fixtures for every division, home and away, with fields and kick-off times."],
+                [CalendarCheck, "Schedule in one click", "Round-robin fixtures for the whole table, home and away, with fields and kick-off times."],
                 [Smartphone, "Score from the sideline", "Big buttons for live scores, goals, assists and cards. Tables and stats update for everyone instantly."],
                 [Palette, "Your brand, your page", "Your logo, banner, colors and address. Every season kept for history."],
               ].map(([Icon, h, b], i) => {

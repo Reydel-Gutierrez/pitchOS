@@ -85,7 +85,7 @@ export default async function ManageHome() {
       {user.role === "admin" && (
         <section className="max-w-2xl border-t border-obsidian pt-6">
           <h2 className="text-2xl font-medium tracking-tight">New league</h2>
-          <p className="mt-1 text-steel">Creates the league with a first season, a league competition and one division. You can add owners afterwards.</p>
+          <p className="mt-1 text-steel">Creates the league with a first season and its table. You can add owners afterwards.</p>
           <ActionForm action={createLeague} className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="label" htmlFor="nl-name">League name</label>

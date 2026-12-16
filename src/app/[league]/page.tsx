@@ -8,6 +8,7 @@ import { MatchCard } from "@/components/MatchCard";
 import { StandingsTable } from "@/components/StandingsTable";
 import { SectionTitle, EmptyState } from "@/components/SectionTitle";
 import { TeamCrest } from "@/components/TeamCrest";
+import { FormBadges } from "@/components/FormBadges";
 import { PageSkeleton } from "@/components/Skeleton";
 import { ViewHeader } from "@/components/ViewHeader";
 import { fmtDay } from "@/lib/format";
@@ -36,6 +37,17 @@ async function Overview({ params, searchParams }: { params: Promise<{ league: st
   const tables = competition ? divisionTables(scoped, v.compDivisions, competition) : [];
   const lines = playerLines(scoped);
   const teamHref = (t: string) => leagueHref(slug, `teams/${t}`, { season: v.query.season });
+  const table = tables[0]?.rows ?? [];
+  const done = results.filter((m) => m.homeScore != null && m.awayScore != null);
+  const total = (m: (typeof done)[number]) => m.homeScore! + m.awayScore!;
+  const margin = (m: (typeof done)[number]) => Math.abs(m.homeScore! - m.awayScore!);
+  const goalsAll = done.reduce((n, m) => n + total(m), 0);
+  const biggestWin = [...done].sort((a, b) => margin(b) - margin(a) || total(b) - total(a))[0];
+  const goalFest = [...done].sort((a, b) => total(b) - total(a) || margin(a) - margin(b)).find((m) => m.id !== biggestWin?.id);
+  const formPts = (r: (typeof table)[number]) => r.form.reduce((n, f) => n + (f === "W" ? 3 : f === "D" ? 1 : 0), 0);
+  const inForm = [...table].sort((a, b) => formPts(b) - formPts(a) || b.points - a.points)[0];
+  const wall = [...table].filter((r) => r.played > 0).sort((a, b) => a.goalsAgainst / a.played - b.goalsAgainst / b.played)[0];
+  const cleanSheets = done.reduce((n, m) => n + (m.homeScore === 0 ? 1 : 0) + (m.awayScore === 0 ? 1 : 0), 0);
   const clubs = [...scoped.teams].sort((a, b) => a.name.localeCompare(b.name));
   const card = (m: (typeof scoped.matches)[number]) => (
     <MatchCard key={m.id} match={m} home={tm.get(m.homeTeamId)!} away={tm.get(m.awayTeamId)!} tz={tz} leagueSlug={slug} />
@@ -71,6 +83,79 @@ async function Overview({ params, searchParams }: { params: Promise<{ league: st
             <section>
               <SectionTitle href={leagueHref(slug, "matches", v.query)}>{`${v.isCurrent ? "Latest results" : "Final matchday"} · Matchday ${lastRound}`}</SectionTitle>
               <div className="grid gap-3 sm:grid-cols-2">{lastResults.map(card)}</div>
+            </section>
+          )}
+
+          {done.length >= 3 && (
+            <section>
+              <SectionTitle>Season so far</SectionTitle>
+              <dl className="grid grid-cols-2 border-y border-obsidian sm:grid-cols-4">
+                {[
+                  ["Matches played", `${done.length}`, `of ${scoped.matches.length}`],
+                  ["Goals", `${goalsAll}`, "scored"],
+                  ["Goals per match", (goalsAll / done.length).toFixed(1), "on average"],
+                  ["Clean sheets", `${cleanSheets}`, "kept"],
+                ].map(([k, n, sub], i) => (
+                  <div key={k} className={`px-4 py-5 ${i % 2 ? "border-l border-concrete" : ""} ${i > 1 ? "border-t border-concrete sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""}`}>
+                    <dt className="text-sm text-steel">{k}</dt>
+                    <dd className="mt-2 font-display text-4xl tabular leading-none md:text-5xl">{n}</dd>
+                    <dd className="mt-1 text-sm text-faint">{sub}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {inForm && formPts(inForm) > 0 && (
+                  <Link href={teamHref(inForm.team.slug)} className="group relative overflow-hidden bg-obsidian p-5 text-paper">
+                    <div className="pointer-events-none absolute inset-0 opacity-50 transition group-hover:opacity-70" style={{ background: `radial-gradient(ellipse 70% 100% at 100% 0%, ${inForm.team.color}aa, transparent 70%)` }} />
+                    <div className="relative flex items-center gap-4">
+                      <TeamCrest team={inForm.team} size={56} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium uppercase tracking-[0.14em] text-paper/60">In form</p>
+                        <p className="truncate text-lg font-medium">{inForm.team.name}</p>
+                        <p className="text-sm text-paper/70">{formPts(inForm)} of the last {inForm.form.length * 3} points</p>
+                      </div>
+                      <FormBadges form={inForm.form} inverse />
+                    </div>
+                  </Link>
+                )}
+                {wall && (
+                  <Link href={teamHref(wall.team.slug)} className="group flex items-center gap-4 bg-mist p-5 transition hover:bg-concrete/60">
+                    <TeamCrest team={wall.team} size={56} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium uppercase tracking-[0.14em] text-steel">Best defence</p>
+                      <p className="truncate text-lg font-medium">{wall.team.name}</p>
+                      <p className="text-sm text-steel">{wall.goalsAgainst} conceded in {wall.played} matches</p>
+                    </div>
+                    <span className="font-display text-4xl tabular">{(wall.goalsAgainst / wall.played).toFixed(1)}</span>
+                  </Link>
+                )}
+                {[
+                  ["Biggest win", biggestWin],
+                  ["Goal fest", goalFest],
+                ].map(([label, m]) =>
+                  m && typeof m !== "string" ? (
+                    <Link key={label as string} href={`/${slug}/m/${m.id}`} className="group bg-mist p-5 transition hover:bg-concrete/60">
+                      <p className="flex justify-between text-xs font-medium uppercase tracking-[0.14em] text-steel">
+                        <span>{label as string}</span>
+                        <span className="normal-case tracking-normal">Matchday {m.round}</span>
+                      </p>
+                      <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                        <span className="flex min-w-0 items-center justify-end gap-2 text-right">
+                          <span className="truncate font-medium">{tm.get(m.homeTeamId)!.shortName ?? tm.get(m.homeTeamId)!.name}</span>
+                          <TeamCrest team={tm.get(m.homeTeamId)!} size={36} />
+                        </span>
+                        <span className="bg-obsidian px-3 py-1.5 font-display text-2xl tabular text-paper">
+                          {m.homeScore}–{m.awayScore}
+                        </span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <TeamCrest team={tm.get(m.awayTeamId)!} size={36} />
+                          <span className="truncate font-medium">{tm.get(m.awayTeamId)!.shortName ?? tm.get(m.awayTeamId)!.name}</span>
+                        </span>
+                      </div>
+                    </Link>
+                  ) : null,
+                )}
+              </div>
             </section>
           )}
 

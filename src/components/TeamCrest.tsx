@@ -7,9 +7,10 @@ export function TeamCrest({ team, size = 32, className }: Props) {
   if (team.logoAssetId)
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={`/media/${team.logoAssetId}`} alt="" width={size} height={size} className={className} style={{ width: size, height: size, objectFit: "contain", flexShrink: 0 }} />
+      <img src={`/media/${team.logoAssetId}`} alt="" width={size} height={size} className={className} style={{ objectFit: "contain", flexShrink: 0 }} />
     );
-  const gid = `g-${team.id.slice(0, 8)}`;
+  // Per-size ids: two crests of one team share defs, and a display:none copy would break the clip.
+  const gid = `g-${team.id.slice(0, 8)}-${size}`;
   return (
     <svg
       width={size}

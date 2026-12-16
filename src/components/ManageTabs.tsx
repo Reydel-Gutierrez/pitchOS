@@ -12,7 +12,7 @@ export function ManageTabs({ id, slug, role }: { id: string; slug: string; role:
   const base = `/manage/l/${id}`;
   const tabs = [
     { href: base, label: "Schedule & results", min: 1 },
-    { href: `${base}/seasons`, label: "Seasons & divisions", min: 2 },
+    { href: `${base}/seasons`, label: "Seasons", min: 2 },
     { href: `${base}/teams`, label: "Teams", min: 2 },
     { href: `${base}/news`, label: "News", min: 2 },
     { href: `${base}/staff`, label: "Staff", min: 3 },

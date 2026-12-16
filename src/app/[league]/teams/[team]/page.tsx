@@ -7,7 +7,7 @@ import { loadView, leagueHref, scopeToCompetition, type SP } from "@/lib/league"
 import { divisionTables, splitMatches, teamMap, teamRow, playerLines } from "@/lib/stats";
 import { PlayerPhoto } from "@/components/PlayerPhoto";
 import { TeamCrest } from "@/components/TeamCrest";
-import { MatchCard } from "@/components/MatchCard";
+import { FixtureRow } from "@/components/FixtureRow";
 import { FormBadges } from "@/components/FormBadges";
 import { SectionTitle, EmptyState } from "@/components/SectionTitle";
 import { PageSkeleton } from "@/components/Skeleton";
@@ -59,46 +59,56 @@ async function TeamView({ params, searchParams }: { params: Promise<{ league: st
   return (
     <div className="space-y-12">
       <ViewHeader view={v} path={`teams/${team.slug}`} />
-      <section className="relative -mx-5 overflow-hidden px-5 py-10 md:-mx-12 md:px-12 md:py-14" style={{ background: team.color }}>
-        <div className="absolute -right-20 -top-10 h-[140%] w-1/2 rotate-12 opacity-25" style={{ background: team.color2 }} aria-hidden />
-        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
-          <TeamCrest team={team} size={112} />
-          <div className="bg-paper p-5 sm:ml-2">
-            <h2 className="display text-4xl md:text-6xl">{team.name}</h2>
-            <div className="mt-3 flex flex-wrap items-center gap-4">
-              <p className="text-steel">{team.coach ? `Coach ${team.coach}` : v.league.name}</p>
+      <section className="relative isolate -mx-5 overflow-hidden bg-obsidian px-5 py-10 text-paper md:-mx-12 md:px-12 md:py-14">
+        <div
+          className="absolute inset-0 -z-10 opacity-70"
+          style={{ background: `radial-gradient(ellipse 55% 120% at 10% 50%, ${team.color}, transparent 70%), radial-gradient(ellipse 35% 80% at 100% 0%, ${team.color2}55, transparent 70%)` }}
+        />
+        <TeamCrest team={team} size={420} className="pointer-events-none absolute -right-16 top-1/2 -z-10 hidden size-[420px] -translate-y-1/2 opacity-[0.08] grayscale md:block" />
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-10">
+          <TeamCrest team={team} size={144} className="size-24 drop-shadow-[0_14px_30px_rgba(0,0,0,0.5)] md:size-36" />
+          <div className="min-w-0">
+            <p className="text-sm text-paper/65">{team.coach ? `Coach ${team.coach}` : v.league.name}</p>
+            <h2 className="display mt-1 text-5xl leading-[0.95] md:text-7xl">{team.name}</h2>
+            <div className="mt-5">
               <Suspense fallback={null}>
-                <FollowButton kind="team" targetId={team.id} />
+                <FollowButton kind="team" targetId={team.id} inverse />
               </Suspense>
             </div>
           </div>
         </div>
+        {where && (
+          <dl className="mt-10 grid grid-cols-3 gap-y-6 border-t border-paper/15 pt-6 md:grid-cols-6">
+            {[
+              ["Position", where.row.position],
+              ["Points", where.row.points],
+              ["Played", where.row.played],
+              ["W-D-L", `${where.row.won}-${where.row.drawn}-${where.row.lost}`],
+              ["Goals", `${where.row.goalsFor}:${where.row.goalsAgainst}`],
+            ].map(([k, val]) => (
+              <div key={k as string}>
+                <dd className="font-display text-3xl tabular md:text-4xl">{val}</dd>
+                <dt className="mt-1 text-xs uppercase tracking-[0.12em] text-paper/55">{k}</dt>
+              </div>
+            ))}
+            <div>
+              <dd className="flex h-9 items-center md:h-10">{where.row.form.length ? <FormBadges form={where.row.form.slice(-5)} inverse /> : "–"}</dd>
+              <dt className="mt-1 text-xs uppercase tracking-[0.12em] text-paper/55">Form</dt>
+            </div>
+          </dl>
+        )}
       </section>
 
-      {where ? (
-        <div className="grid grid-cols-3 gap-3 md:grid-cols-6">
-          <Tile label={where.division && tables.length > 1 ? where.division.name : "Position"} value={where.row.position} />
-          <Tile label="Points" value={where.row.points} />
-          <Tile label="Played" value={where.row.played} />
-          <Tile label="W-D-L" value={`${where.row.won}-${where.row.drawn}-${where.row.lost}`} />
-          <Tile label="Goals" value={`${where.row.goalsFor}:${where.row.goalsAgainst}`} />
-          <div className="bg-mist p-4">
-            <p className="text-sm text-steel">Form</p>
-            <div className="mt-3">{where.row.form.length ? <FormBadges form={where.row.form} /> : <span className="text-steel">–</span>}</div>
-          </div>
-        </div>
-      ) : (
-        <EmptyState title={`Not playing in ${v.season.name}`}>Pick another season above to see this club&apos;s record.</EmptyState>
-      )}
+      {!where && <EmptyState title={`Not playing in ${v.season.name}`}>Pick another season above to see this club&apos;s record.</EmptyState>}
 
       <div className="grid gap-12 lg:grid-cols-[1fr_380px] lg:gap-16">
         <div className="space-y-12">
           {[...live, ...upcoming].length > 0 && (
             <section>
               <SectionTitle>Fixtures</SectionTitle>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="divide-y divide-concrete border-y border-obsidian">
                 {[...live, ...upcoming].slice(0, 6).map((m) => (
-                  <MatchCard key={m.id} match={m} home={tm.get(m.homeTeamId)!} away={tm.get(m.awayTeamId)!} tz={tz} leagueSlug={slug} highlightTeamId={team.id} />
+                  <FixtureRow key={m.id} match={m} home={tm.get(m.homeTeamId)!} away={tm.get(m.awayTeamId)!} tz={tz} leagueSlug={slug} showDate />
                 ))}
               </div>
             </section>
@@ -106,9 +116,9 @@ async function TeamView({ params, searchParams }: { params: Promise<{ league: st
           {results.length > 0 && (
             <section>
               <SectionTitle>Results</SectionTitle>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="divide-y divide-concrete border-y border-obsidian">
                 {results.map((m) => (
-                  <MatchCard key={m.id} match={m} home={tm.get(m.homeTeamId)!} away={tm.get(m.awayTeamId)!} tz={tz} leagueSlug={slug} highlightTeamId={team.id} />
+                  <FixtureRow key={m.id} match={m} home={tm.get(m.homeTeamId)!} away={tm.get(m.awayTeamId)!} tz={tz} leagueSlug={slug} showDate />
                 ))}
               </div>
             </section>
@@ -181,15 +191,6 @@ async function TeamView({ params, searchParams }: { params: Promise<{ league: st
           )}
         </aside>
       </div>
-    </div>
-  );
-}
-
-function Tile({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="bg-mist p-4">
-      <p className="truncate text-sm text-steel">{label}</p>
-      <p className="tabular mt-2 font-display text-3xl font-medium">{value}</p>
     </div>
   );
 }

@@ -17,11 +17,9 @@ export default async function ManageTeams({ params, searchParams }: PageProps<"/
   const ps = season
     ? await db.select({ teamId: schema.players.teamId }).from(schema.players).where(and(eq(schema.players.leagueId, league.id), eq(schema.players.seasonId, season.id)))
     : [];
-  const divLabel = (dId: string) => {
-    const d = seasonDivs.find((x) => x.id === dId)!;
-    const c = seasonComps.find((x) => x.id === d.competitionId);
-    return seasonComps.length > 1 || seasonDivs.length > 1 ? `${c?.name ?? ""} · ${d.name}` : d.name;
-  };
+  // One table per league: teams join the season's single league table.
+  const tableComp = seasonComps.find((c) => c.type === "league") ?? seasonComps[0];
+  const tableDiv = seasonDivs.find((d) => d.competitionId === tableComp?.id) ?? seasonDivs[0];
   const entryOf = (teamId: string) => entries.find((e) => e.teamId === teamId);
   const inSeason = teams.filter((t) => entryOf(t.id));
   const others = teams.filter((t) => !entryOf(t.id));
@@ -40,15 +38,12 @@ export default async function ManageTeams({ params, searchParams }: PageProps<"/
         </span>
         <ChevronRight className="size-4 shrink-0 text-faint" />
       </Link>
-      {season && seasonDivs.length > 0 && (
-        <form action={setTeamDivision} className="flex items-center gap-2">
+      {season && tableDiv && (
+        <form action={setTeamDivision}>
           <input type="hidden" name="teamId" value={t.id} />
           <input type="hidden" name="seasonId" value={season.id} />
-          <select className="input !w-auto !py-2 text-sm" name="divisionId" defaultValue={entryOf(t.id)?.divisionId ?? ""} aria-label={`Division for ${t.name}`}>
-            <option value="">Not in {season.name}</option>
-            {seasonDivs.map((d) => <option key={d.id} value={d.id}>{divLabel(d.id)}</option>)}
-          </select>
-          <button className="btn-ghost btn-sm">Save</button>
+          <input type="hidden" name="divisionId" value={entryOf(t.id) ? "" : tableDiv.id} />
+          <button className={entryOf(t.id) ? "btn-ghost btn-sm" : "btn btn-sm"}>{entryOf(t.id) ? `Remove from ${season.name}` : `Add to ${season.name}`}</button>
         </form>
       )}
     </li>
@@ -66,13 +61,13 @@ export default async function ManageTeams({ params, searchParams }: PageProps<"/
             {inSeason.length ? (
               <ul className="border-t border-obsidian">{inSeason.map(row)}</ul>
             ) : (
-              <EmptyState title="No teams in this season yet">Add a new team, or put an existing club into a division below.</EmptyState>
+              <EmptyState title="No teams in this season yet">Add a new team, or bring back a club from an earlier season below.</EmptyState>
             )}
           </section>
           {others.length > 0 && (
             <section>
               <h2 className="mb-1 text-xl font-medium">Other clubs in {league.name}</h2>
-              <p className="mb-4 text-sm text-steel">Clubs from earlier seasons. Pick a division to bring them into {season?.name ?? "this season"}.</p>
+              <p className="mb-4 text-sm text-steel">Clubs from earlier seasons. Add them to {season?.name ?? "this season"}.</p>
               <ul className="border-t border-obsidian">{others.map(row)}</ul>
             </section>
           )}
@@ -86,14 +81,10 @@ export default async function ManageTeams({ params, searchParams }: PageProps<"/
                 <label className="label" htmlFor="t-name">Team name</label>
                 <input className="input" id="t-name" name="name" required />
               </div>
-              {seasonDivs.length > 0 && (
-                <div>
-                  <label className="label" htmlFor="t-div">Division ({season?.name})</label>
-                  <select className="input" id="t-div" name="divisionId" defaultValue={seasonDivs[0].id}>
-                    {seasonDivs.map((d) => <option key={d.id} value={d.id}>{divLabel(d.id)}</option>)}
-                    <option value="">None for now</option>
-                  </select>
-                </div>
+              {tableDiv && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="divisionId" value={tableDiv.id} defaultChecked className="size-4 accent-obsidian" /> Plays in {season?.name}
+                </label>
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div>

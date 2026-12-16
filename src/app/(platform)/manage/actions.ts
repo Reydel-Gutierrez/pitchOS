@@ -281,24 +281,6 @@ export async function deleteSeason(fd: FormData) {
   redirect(`/manage/l/${season.leagueId}/seasons`);
 }
 
-export async function createCompetition(_: ActionState, fd: FormData): Promise<ActionState> {
-  const season = await row(S.seasons, str(fd, "seasonId"));
-  if (!season) return { error: "Season not found." };
-  await authorize(season.leagueId, "manage");
-  const name = str(fd, "name");
-  if (!name) return { error: "Name the competition (for example Cup or Playoffs)." };
-  const comps = await db.select().from(S.competitions).where(eq(S.competitions.seasonId, season.id));
-  let slug = slugify(name) || "competition";
-  if (comps.some((c) => c.slug === slug)) slug = `${slug}-${comps.length + 1}`;
-  const [c] = await db
-    .insert(S.competitions)
-    .values({ leagueId: season.leagueId, seasonId: season.id, name, slug, type: str(fd, "type") === "cup" ? "cup" : "league", sort: comps.length })
-    .returning();
-  await db.insert(S.divisions).values({ leagueId: season.leagueId, competitionId: c.id, name: str(fd, "division") || "Main" });
-  bust(season.leagueId);
-  return { ok: `${name} added.` };
-}
-
 export async function updateCompetition(_: ActionState, fd: FormData): Promise<ActionState> {
   const c = await row(S.competitions, str(fd, "competitionId"));
   if (!c) return { error: "Competition not found." };
@@ -314,48 +296,6 @@ export async function updateCompetition(_: ActionState, fd: FormData): Promise<A
     .where(eq(S.competitions.id, c.id));
   bust(c.leagueId);
   return { ok: "Saved." };
-}
-
-export async function deleteCompetition(fd: FormData) {
-  const c = await row(S.competitions, str(fd, "competitionId"));
-  if (!c) return;
-  await authorize(c.leagueId, "manage");
-  const siblings = await db.select().from(S.competitions).where(eq(S.competitions.seasonId, c.seasonId));
-  if (siblings.length < 2) return; // a season always keeps one competition
-  await db.delete(S.competitions).where(eq(S.competitions.id, c.id));
-  bust(c.leagueId);
-}
-
-export async function createDivision(_: ActionState, fd: FormData): Promise<ActionState> {
-  const c = await row(S.competitions, str(fd, "competitionId"));
-  if (!c) return { error: "Competition not found." };
-  await authorize(c.leagueId, "manage");
-  const name = str(fd, "name");
-  if (!name) return { error: "Name the division." };
-  const n = (await db.select().from(S.divisions).where(eq(S.divisions.competitionId, c.id))).length;
-  await db.insert(S.divisions).values({ leagueId: c.leagueId, competitionId: c.id, name, sort: n });
-  bust(c.leagueId);
-  return { ok: `${name} added.` };
-}
-
-export async function renameDivision(fd: FormData) {
-  const d = await row(S.divisions, str(fd, "divisionId"));
-  if (!d) return;
-  await authorize(d.leagueId, "manage");
-  const name = str(fd, "name");
-  if (name) await db.update(S.divisions).set({ name }).where(eq(S.divisions.id, d.id));
-  bust(d.leagueId);
-}
-
-export async function deleteDivision(fd: FormData) {
-  const d = await row(S.divisions, str(fd, "divisionId"));
-  if (!d) return;
-  await authorize(d.leagueId, "manage");
-  const siblings = await db.select().from(S.divisions).where(eq(S.divisions.competitionId, d.competitionId));
-  if (siblings.length < 2) return;
-  await db.delete(S.matches).where(eq(S.matches.divisionId, d.id));
-  await db.delete(S.divisions).where(eq(S.divisions.id, d.id));
-  bust(d.leagueId);
 }
 
 /* ───────────── Teams & players (manager) ───────────── */

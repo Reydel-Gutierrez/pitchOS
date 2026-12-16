@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { loadView, type SP } from "@/lib/league";
 import { teamMap } from "@/lib/stats";
-import { MatchCard } from "@/components/MatchCard";
+import { FixtureRow } from "@/components/FixtureRow";
 import { EmptyState } from "@/components/SectionTitle";
 import { PageSkeleton } from "@/components/Skeleton";
 import { ScrollToCurrent } from "@/components/ScrollToCurrent";
@@ -43,7 +43,7 @@ async function Matches({ params, searchParams }: { params: Promise<{ league: str
     <div>
       <ViewHeader view={v} path="matches" />
       <ScrollToCurrent id={String(current)} />
-      <div className="sticky top-0 z-30 -mx-5 mb-8 bg-paper/95 px-5 py-3 backdrop-blur md:top-[57px] md:-mx-12 md:px-12">
+      <div className="sticky top-16 z-30 -mx-5 mb-8 border-b border-concrete bg-paper/95 px-5 py-3 backdrop-blur md:-mx-12 md:px-12">
         <div className="no-scrollbar flex gap-2 overflow-x-auto">
           {roundNums.map((r) => (
             <a key={r} id={`chip-${r}`} href={`#md-${r}`} className={clsx("chip", r === current && "chip-active")}>
@@ -60,7 +60,7 @@ async function Matches({ params, searchParams }: { params: Promise<{ league: str
             ? v.compDivisions.map((d) => ({ name: d.name, ms: ms.filter((m) => m.divisionId === d.id) })).filter((g) => g.ms.length)
             : [{ name: "", ms }];
           return (
-            <section key={r} id={`md-${r}`} className="scroll-mt-36">
+            <section key={r} id={`md-${r}`} className="scroll-mt-40">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 className="text-2xl font-medium tracking-tight">Matchday {r}</h2>
                 <span className="text-steel">{first ? fmtLongDay(first, tz) : "Date TBD"}</span>
@@ -69,9 +69,9 @@ async function Matches({ params, searchParams }: { params: Promise<{ league: str
                 {groups.map((g) => (
                   <div key={g.name}>
                     {g.name && <p className="mb-2 text-sm text-steel">{g.name}</p>}
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="divide-y divide-concrete border-y border-obsidian">
                       {g.ms.map((m) => (
-                        <MatchCard key={m.id} match={m} home={tm.get(m.homeTeamId)!} away={tm.get(m.awayTeamId)!} tz={tz} leagueSlug={v.league.slug} />
+                        <FixtureRow key={m.id} match={m} home={tm.get(m.homeTeamId)!} away={tm.get(m.awayTeamId)!} tz={tz} leagueSlug={v.league.slug} />
                       ))}
                     </div>
                   </div>
