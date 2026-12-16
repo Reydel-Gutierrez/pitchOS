@@ -1,0 +1,13 @@
+# Self-hosting: `docker compose up -d --build`. Settings go in .env next to this file
+# (SESSION_PASSWORD is required; see README "Self-host with Docker").
+services:
+  reys:
+    build: .
+    image: reys:latest
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:3000"
+    volumes:
+      - ./data:/app/data
+    mem_limit: 1g

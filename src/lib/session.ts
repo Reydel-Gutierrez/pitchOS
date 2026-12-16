@@ -31,7 +31,8 @@ export async function setSession(data: SessionData) {
   const sealed = await sealData(data, { password: password(), ttl: MAX_AGE });
   (await cookies()).set(COOKIE_NAME, sealed, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    // COOKIE_SECURE=false lets sign-in work over plain http on a home network (self-hosting).
+    secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: MAX_AGE,
