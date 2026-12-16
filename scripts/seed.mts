@@ -8,7 +8,9 @@
  *   fan@pitchos.local     / pitchos-fan        fan following a league and two teams
  * Override the admin with SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD.
  */
+import { existsSync, readFileSync } from "node:fs";
 import bcrypt from "bcryptjs";
+import { eq } from "drizzle-orm";
 import { db, schema } from "../src/db";
 import { roundRobin } from "../src/lib/fixtures";
 
@@ -66,6 +68,12 @@ async function seedLeague(def: LeagueDef) {
     .insert(S.leagues)
     .values({ slug: slugify(def.name), name: def.name, city: def.city, location: def.location, description: def.description, color: def.color, featured: !!def.featured })
     .returning();
+  // Demo logo from scripts/seed-assets/<slug>.png, stored like any uploaded image.
+  const logoFile = new URL(`./seed-assets/${league.slug}.png`, import.meta.url);
+  if (existsSync(logoFile)) {
+    const [asset] = await db.insert(S.assets).values({ leagueId: league.id, mime: "image/png", data: readFileSync(logoFile) }).returning({ id: S.assets.id });
+    await db.update(S.leagues).set({ logoAssetId: asset.id }).where(eq(S.leagues.id, league.id));
+  }
   const teamBySlug = new Map<string, typeof S.teams.$inferSelect>();
   const now = Date.now();
   for (const [si, sd] of def.seasons.entries()) {

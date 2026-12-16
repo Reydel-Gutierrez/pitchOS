@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LeagueMark } from "@/components/LeagueMark";
 import { getLeagueCards, getPlatformLive } from "@/lib/data";
 import { PitchLines } from "@/components/Logo";
 import { LeagueTile } from "@/components/LeagueTile";
@@ -51,7 +52,10 @@ export default async function PlatformHome() {
               {live.map(({ match, league, home, away }) => (
                 <Link key={match.id} href={`/${league.slug}/m/${match.id}`} className="w-72 shrink-0 bg-mist p-4 transition hover:bg-concrete/70">
                   <div className="mb-3 flex items-center justify-between gap-2 text-sm text-steel">
-                    <span className="truncate">{league.name}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <LeagueMark league={league} className="size-5" />
+                      <span className="truncate">{league.name}</span>
+                    </span>
                     <StatusPill status="live" />
                   </div>
                   {[[home, match.homeScore], [away, match.awayScore]].map(([t, s]) => (

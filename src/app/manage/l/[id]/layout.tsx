@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { getCurrentUser, leagueRole } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/permissions";
 import { ManageTabs } from "@/components/ManageTabs";
+import { LeagueMark } from "@/components/LeagueMark";
 
 export default function ManageLeagueLayout({ children, params }: LayoutProps<"/manage/l/[id]">) {
   return (
@@ -25,8 +26,13 @@ async function Header({ params }: { params: Promise<{ id: string }> }) {
   if (!role) return null;
   return (
     <div className="mb-10">
-      <p className="text-steel">{ROLE_LABEL[role]}</p>
-      <h1 className="display mt-2 text-4xl md:text-6xl">{league.name}</h1>
+      <div className="flex items-center gap-4 md:gap-6">
+        <LeagueMark league={league} className="size-14 md:size-20" />
+        <div className="min-w-0">
+          <p className="text-steel">{ROLE_LABEL[role]}</p>
+          <h1 className="display mt-1 text-4xl md:text-6xl">{league.name}</h1>
+        </div>
+      </div>
       <ManageTabs id={league.id} slug={league.slug} role={role} />
     </div>
   );

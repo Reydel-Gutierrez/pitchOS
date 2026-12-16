@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LeagueMark } from "@/components/LeagueMark";
 import { and, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireStaff } from "@/lib/auth";
@@ -67,7 +68,8 @@ export default async function ManageHome() {
                     <span>{season ? `Season ${season.name}` : "No season"}</span>
                     <span className="rounded-full bg-paper px-2.5 py-0.5 text-xs font-medium text-obsidian">{ROLE_LABEL[role]}</span>
                   </div>
-                  <p className="display mt-8 text-3xl">{l.name}</p>
+                  <LeagueMark league={l} className="mt-6 size-12" />
+                  <p className="display mt-4 text-3xl">{l.name}</p>
                   <p className="mt-2 text-sm text-steel">
                     /{l.slug} · {done}/{lms.length} played{!l.listed ? " · unlisted" : ""}
                   </p>
