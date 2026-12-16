@@ -202,6 +202,8 @@ export const matches = sqliteTable(
     homeScore: integer("home_score"),
     awayScore: integer("away_score"),
     notes: text("notes"),
+    /** A YouTube link for the match: a live stream before/during, the full replay after. */
+    videoUrl: text("video_url"),
     createdAt: createdAt(),
   },
   (t) => [index("matches_season_idx").on(t.seasonId), index("matches_league_status_idx").on(t.leagueId, t.status)],

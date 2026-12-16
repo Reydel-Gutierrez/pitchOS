@@ -177,7 +177,7 @@ export default async function PlatformHome() {
             </Link>
           </div>
           {leagues.length ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={`grid gap-4 sm:grid-cols-2 ${leagues.length % 4 === 0 ? "xl:grid-cols-4" : "lg:grid-cols-3"}`}>
               {leagues.map((l) => (
                 <LeagueTile key={l.id} league={l} />
               ))}

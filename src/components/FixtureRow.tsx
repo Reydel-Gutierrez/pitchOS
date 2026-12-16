@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { clsx } from "clsx";
+import { MonitorPlay } from "lucide-react";
 import type { Match, Team } from "@/db/schema";
 import { fmtDate, fmtTime } from "@/lib/format";
 import { TeamCrest } from "./TeamCrest";
@@ -25,6 +26,11 @@ export function FixtureRow({ match, home, away, tz, leagueSlug, showDate = false
           <span className="font-medium text-steel">PPD</span>
         ) : (
           <span className="tabular text-steel">{match.kickoff ? fmtTime(match.kickoff, tz) : "TBD"}</span>
+        )}
+        {match.videoUrl && (
+          <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-obsidian" title={done ? "Replay available" : "Stream available"}>
+            <MonitorPlay className="size-3" /> {done ? "Replay" : "Stream"}
+          </span>
         )}
       </span>
       <span className={clsx("flex min-w-0 items-center justify-end gap-2.5 text-right font-medium", dim(hs > as))}>

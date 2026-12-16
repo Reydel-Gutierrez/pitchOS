@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { Clock, Play } from "lucide-react";
 import type { Match, Team } from "@/db/schema";
 import { fmtDay, fmtTime } from "@/lib/format";
 import { TeamCrest } from "./TeamCrest";
 import { StatusPill } from "./StatusPill";
 
 /** The one match that matters right now, big: live, else next up, else the latest result. */
-export function MatchSpotlight({ match, home, away, tz, leagueSlug, label, accent }: { match: Match; home: Team; away: Team; tz: string; leagueSlug: string; label: string; accent: string }) {
+export function MatchSpotlight({ match, home, away, tz, leagueSlug, label, accent, watch = false }: { match: Match; home: Team; away: Team; tz: string; leagueSlug: string; label: string; accent: string; watch?: boolean }) {
   const scored = match.status === "live" || match.status === "finished";
   const side = (t: Team, align: "left" | "right") => (
     <div className={align === "left" ? "flex flex-col items-center gap-3 text-center" : "flex flex-col items-center gap-3 text-center"}>
@@ -14,7 +15,8 @@ export function MatchSpotlight({ match, home, away, tz, leagueSlug, label, accen
     </div>
   );
   return (
-    <Link href={`/${leagueSlug}/m/${match.id}`} className="group relative block overflow-hidden bg-obsidian p-6 text-paper md:p-8">
+    <div className="group relative block overflow-hidden bg-obsidian p-6 text-paper md:p-8">
+      <Link href={`/${leagueSlug}/m/${match.id}`} className="absolute inset-0 z-10" aria-label={`${home.name} v ${away.name}, match details`} />
       <div
         className="pointer-events-none absolute inset-0 opacity-50 transition duration-500 group-hover:opacity-70"
         style={{ background: `radial-gradient(ellipse 45% 80% at 0% 50%, ${home.color}88, transparent 70%), radial-gradient(ellipse 45% 80% at 100% 50%, ${away.color}88, transparent 70%)` }}
@@ -43,12 +45,25 @@ export function MatchSpotlight({ match, home, away, tz, leagueSlug, label, accen
           </div>
           {side(away, "right")}
         </div>
+        {watch && match.status !== "finished" && (
+          <div className="relative z-20 mt-8 flex justify-center">
+            {match.videoUrl ? (
+              <a href={match.videoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-paper px-5 py-2.5 text-sm font-medium text-obsidian transition hover:bg-paper/90">
+                <Play className="size-4 fill-current" /> {match.status === "live" ? "Watch live on YouTube" : "Stream link ready"}
+              </a>
+            ) : (
+              <span className="inline-flex items-center gap-2 rounded-full border border-paper/25 px-5 py-2.5 text-sm text-paper/70">
+                <Clock className="size-4" /> {match.status === "live" ? "Stream link not ready yet" : "Stream link not ready yet · posted before kick-off"}
+              </span>
+            )}
+          </div>
+        )}
         <p className="mt-8 text-center text-sm text-paper/60">
           Matchday {match.round}
           {match.venue ? ` · ${match.venue}` : ""}
           {scored ? ` · ${fmtDay(match.kickoff, tz)}` : ""}
         </p>
       </div>
-    </Link>
+    </div>
   );
 }

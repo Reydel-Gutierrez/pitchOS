@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MatchVideo } from "@/components/MatchVideo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -93,6 +94,9 @@ async function MatchView({ params }: { params: Promise<{ league: string; id: str
       </section>
 
       <div className="grid gap-12 px-5 py-12 md:px-12 lg:grid-cols-[1fr_380px] lg:gap-16">
+        <div className="lg:col-span-2">
+          <MatchVideo match={match} />
+        </div>
         <section>
           <h2 className="mb-4 text-2xl font-medium tracking-tight">Timeline</h2>
           {events.length ? (

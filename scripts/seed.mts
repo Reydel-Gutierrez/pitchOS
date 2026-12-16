@@ -10,7 +10,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "../src/db";
 import { roundRobin } from "../src/lib/fixtures";
 
@@ -67,6 +67,7 @@ async function seedPhotos(leagueId: string, women: boolean) {
   return ids;
 }
 const last = ["Silva", "Moreno", "Rivera", "Costa", "Navarro", "Ortiz", "Reyes", "Castro", "Vega", "Rojas", "Fuentes", "Méndez", "Cruz", "Herrera", "Paz", "Duarte", "Luna", "Campos", "Ibarra", "Soto"];
+const realPositions = ["GK", "DF", "DF", "DF", "DF", "DF", "MF", "MF", "MF", "MF", "MF", "FW", "FW", "FW", "GK"] as const;
 const positions = ["GK", "DF", "DF", "DF", "DF", "MF", "MF", "MF", "MF", "FW", "FW", "FW"] as const;
 
 type TeamDef = readonly [string, string, string, string];
@@ -82,7 +83,7 @@ function weeksAgo(weeks: number, weekday = 0, hour = 15, minute = 0) {
 }
 
 type SeasonDef = { name: string; status: "current" | "archived"; start: string; divisions: DivisionDef[]; liveNow?: boolean };
-type LeagueDef = { name: string; city: string; location: string; description: string; color: string; featured?: boolean; women?: boolean; slotMinutes?: number; seasons: SeasonDef[] };
+type LeagueDef = { name: string; city: string; location: string; description: string; color: string; featured?: boolean; women?: boolean; slotMinutes?: number; fields?: number; venues?: string[]; realistic?: { first: string[]; last: string[] }; seasons: SeasonDef[] };
 
 async function seedLeague(def: LeagueDef) {
   const [league] = await db
@@ -95,9 +96,21 @@ async function seedLeague(def: LeagueDef) {
     const [asset] = await db.insert(S.assets).values({ leagueId: league.id, mime: "image/png", data: readFileSync(logoFile) }).returning({ id: S.assets.id });
     await db.update(S.leagues).set({ logoAssetId: asset.id }).where(eq(S.leagues.id, league.id));
   }
-  const photos = await seedPhotos(league.id, !!def.women);
+  // Realistic leagues: no stock headshot on everyone. Only a few players have a photo, added after the season is played (below).
+  const photos = def.realistic ? [] : await seedPhotos(league.id, !!def.women);
   let photoIdx = 0;
-  const names = def.women ? womenFirst : menFirst;
+  const names = def.realistic?.first ?? (def.women ? womenFirst : menFirst);
+  const surnames = def.realistic?.last ?? last;
+  const usedNames = new Set<string>();
+  const rosters = new Map<string, { position: string; name: string; number: number }[]>();
+  const personName = () => {
+    for (let k = 0; k < 50; k++) {
+      const n = `${pick(names)} ${pick(surnames)}`;
+      if (!def.realistic || !usedNames.has(n)) return usedNames.add(n), n;
+    }
+    return `${pick(names)} ${pick(surnames)}`;
+  };
+  const shirtNumbers = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 27, 30, 33, 77, 88, 99];
   const teamBySlug = new Map<string, typeof S.teams.$inferSelect>();
   const now = Date.now();
   for (const [si, sd] of def.seasons.entries()) {
@@ -115,20 +128,29 @@ async function seedLeague(def: LeagueDef) {
         const slug = slugify(name);
         let team = teamBySlug.get(slug);
         if (!team) {
-          [team] = await db.insert(S.teams).values({ leagueId: league.id, slug, name, shortName, color, color2, coach: `${pick(first)} ${pick(last)}` }).returning();
+          // Demo badge from scripts/seed-assets/teams/<league>/<team>.png, stored like an upload.
+          const badge = new URL(`./seed-assets/teams/${league.slug}/${slug}.png`, import.meta.url);
+          let logoAssetId: string | null = null;
+          if (existsSync(badge)) [{ id: logoAssetId }] = await db.insert(S.assets).values({ leagueId: league.id, mime: "image/png", data: readFileSync(badge) }).returning({ id: S.assets.id });
+          [team] = await db.insert(S.teams).values({ leagueId: league.id, slug, name, shortName, color, color2, logoAssetId, coach: def.realistic ? personName() : `${pick(first)} ${pick(last)}` }).returning();
           teamBySlug.set(slug, team);
         }
         dTeams.push(team);
         await db.insert(S.teamEntries).values({ leagueId: league.id, seasonId: season.id, divisionId: division.id, teamId: team.id });
+        const pos = def.realistic ? realPositions : positions;
+        const nums = [...shirtNumbers].sort(() => rand() - 0.5);
+        // Returning clubs keep their players from one season to the next.
+        const roster = rosters.get(slug) ?? pos.map((position, i) => ({ position, name: personName(), number: position === "GK" ? (i === 0 ? 1 : 13) : nums[i] }));
+        rosters.set(slug, roster);
         const ps = await db
           .insert(S.players)
           .values(
-            positions.map((position, i) => ({
+            pos.map((position, i) => ({
               leagueId: league.id,
               seasonId: season.id,
               teamId: team!.id,
-              name: `${pick(names)} ${pick(last)}`,
-              number: i === 0 ? 1 : i + 2,
+              name: def.realistic ? roster[i].name : personName(),
+              number: def.realistic ? roster[i].number : i === 0 ? 1 : i + 2,
               position,
               photoAssetId: photos.length ? photos[photoIdx++ % photos.length] : null,
             })),
@@ -141,7 +163,9 @@ async function seedLeague(def: LeagueDef) {
       for (let r = 0; r < rounds.length; r++) {
         for (let i = 0; i < rounds[r].length; i++) {
           const [home, away] = rounds[r][i];
-          let kickoff = new Date(start + r * 7 * 86400000 + i * (def.slotMinutes ?? 120) * 60000 + di * 3600000);
+          const fields = def.fields ?? 1;
+          const slot = fields > 1 ? Math.floor(i / fields) : i;
+          let kickoff = new Date(start + r * 7 * 86400000 + slot * (def.slotMinutes ?? 120) * 60000 + di * 3600000);
           const played = sd.status === "archived" || kickoff.getTime() + 2 * 3600000 < now;
           let status: "scheduled" | "finished" | "live" = played ? "finished" : "scheduled";
           if (!played && !liveSet) {
@@ -153,7 +177,7 @@ async function seedLeague(def: LeagueDef) {
           const as = status === "scheduled" ? null : goals();
           const [m] = await db
             .insert(S.matches)
-            .values({ leagueId: league.id, seasonId: season.id, competitionId: comp.id, divisionId: division.id, round: r + 1, homeTeamId: home.id, awayTeamId: away.id, kickoff, venue: `Field ${(i % 3) + 1}`, status, homeScore: hs, awayScore: as })
+            .values({ leagueId: league.id, seasonId: season.id, competitionId: comp.id, divisionId: division.id, round: r + 1, homeTeamId: home.id, awayTeamId: away.id, kickoff, venue: def.venues ? def.venues[i % def.venues.length] : `Field ${(i % 3) + 1}`, status, homeScore: hs, awayScore: as })
             .returning();
           if (hs == null || as == null) continue;
           const evs = [];
@@ -173,6 +197,28 @@ async function seedLeague(def: LeagueDef) {
           if (evs.length) await db.insert(S.matchEvents).values(evs);
         }
       }
+    }
+  }
+  // Realistic leagues: a handful of real-looking photos, on each club's standout player this season
+  // (scripts/seed-assets/players/<league>/<team>.png), like players who actually uploaded one.
+  const realDir = new URL(`./seed-assets/players/${league.slug}/`, import.meta.url);
+  if (def.realistic && existsSync(realDir)) {
+    const [cur] = await db.select().from(S.seasons).where(eq(S.seasons.leagueId, league.id)).orderBy(desc(S.seasons.sort)).limit(1);
+    const evs = await db.select().from(S.matchEvents).where(eq(S.matchEvents.leagueId, league.id));
+    const score = new Map<string, number>();
+    for (const e of evs) {
+      if (e.type === "goal" || e.type === "penalty") score.set(e.playerId!, (score.get(e.playerId!) ?? 0) + 2);
+      if (e.assistPlayerId) score.set(e.assistPlayerId, (score.get(e.assistPlayerId) ?? 0) + 1);
+    }
+    for (const f of readdirSync(realDir).filter((f) => f.endsWith(".png"))) {
+      const team = teamBySlug.get(f.replace(/\.png$/, ""));
+      if (!team) continue;
+      const squad = await db.select().from(S.players).where(and(eq(S.players.teamId, team.id), eq(S.players.seasonId, cur.id)));
+      const star = squad.sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0))[0];
+      if (!star) continue;
+      const [a] = await db.insert(S.assets).values({ leagueId: league.id, mime: "image/png", data: readFileSync(new URL(f, realDir)) }).returning({ id: S.assets.id });
+      // The same person keeps the photo across seasons.
+      await db.update(S.players).set({ photoAssetId: a.id }).where(and(eq(S.players.leagueId, league.id), eq(S.players.name, star.name)));
     }
   }
   return { league, teams: teamBySlug };
@@ -250,6 +296,31 @@ await seedLeague({
   ],
 });
 
+// A league that looks like a real one: plain club badges, everyday names, two fields, a few real photos.
+const tslTeams: TeamDef[] = [
+  ["Hialeah Athletic", "HIA", "#c8102e", "#ffffff"], ["Westchester United", "WCU", "#0b2a5b", "#7fb3e6"], ["Los Compadres FC", "LCF", "#13824b", "#ffffff"],
+  ["Inter Sweetwater", "ISW", "#1f5fbf", "#111111"], ["Real Tamiami", "RTM", "#4b2a85", "#ffffff"], ["Coral Way Rangers", "CWR", "#f26b1d", "#0d2240"],
+  ["Atlético Kendall", "ATK", "#d0202a", "#14234b"], ["CD Juventud Latina", "CDJ", "#ffd100", "#0a3d91"], ["Doral City FC", "DOR", "#6cace4", "#0b1f3a"],
+];
+const tsl = await seedLeague({
+  name: "Tamiami Sunday League",
+  city: "Miami",
+  location: "Tamiami Park",
+  description: "Adult 11v11 on Sunday mornings at Tamiami Park since 2011. Open and over-30 players welcome.",
+  color: "#0c2340",
+  fields: 2,
+  venues: ["Tamiami Park · Field 3", "Tamiami Park · Field 4"],
+  realistic: {
+    first: ["Carlos", "José", "Luis", "Jorge", "Alejandro", "Miguel", "Juan Carlos", "Ricardo", "Eduardo", "Javier", "Roberto", "Fernando", "Daniel", "Andrés", "Mauricio", "Óscar", "Raúl", "Sergio", "Héctor", "Alberto", "Yunior", "Yoandy", "Michael", "Kevin", "Brian", "Anthony", "Chris", "David", "Jean", "Wilson", "Ernesto", "Pedro", "Rafael", "Gustavo", "Felipe", "Camilo", "Nelson", "Iván", "Marcos", "Esteban"],
+    last: ["González", "Rodríguez", "Hernández", "Pérez", "García", "Martínez", "López", "Díaz", "Sánchez", "Ramírez", "Torres", "Flores", "Morales", "Gutiérrez", "Castillo", "Álvarez", "Romero", "Suárez", "Delgado", "Cabrera", "Acosta", "Valdés", "Fernández", "Medina", "Aguilar", "Vargas", "Rivero", "Quintero", "Ortega", "Benítez", "Pierre", "Johnson", "Smith", "Mejía", "Salazar", "Cardona", "Zamora", "Paredes", "Espinoza", "Bello"],
+  },
+  seasons: [
+    { name: "Spring 2026", status: "archived", start: "2026-02-01T14:30:00Z", divisions: [{ name: "League", teams: tslTeams.concat([["Unidos FC", "UNI", "#7a1f2b", "#d9a441"]]) }] },
+    // Unidos FC folded after the spring; Kendall Lakes SC joined for the fall.
+    { name: "Fall 2026", status: "current", start: weeksAgo(9, 0, 13, 30), liveNow: true, divisions: [{ name: "League", teams: tslTeams.concat([["Kendall Lakes SC", "KLS", "#0f5132", "#ffffff"]]) }] },
+  ],
+});
+
 await db.insert(S.leagueMembers).values([
   { leagueId: spl.league.id, userId: owner.id, role: "owner" },
   { leagueId: spl.league.id, userId: scorer.id, role: "scorekeeper" },
@@ -264,7 +335,10 @@ await db.insert(S.news).values([
   { leagueId: spl.league.id, title: "Welcome to our new league home", body: "Fixtures, live scores, standings and stats now live in one place. Follow your team to see its matches first.", pinned: true },
   { leagueId: spl.league.id, title: "Holiday schedule", body: "No games on December 27. The second half of the season resumes January 3." },
   { leagueId: bfn.league.id, title: "New arena time", body: "Wednesday games now start at 6:30 PM." },
+  { leagueId: tsl.league.id, title: "Field 4 closed this Sunday", body: "The park is re-sodding Field 4. All games this Sunday move to Field 3, starting 8:00 AM sharp. Bring both kits." },
+  { leagueId: tsl.league.id, title: "Ref fees for the fall", body: "Team captains, please send the $70 ref fee per game to the league treasurer before kick-off. Teams with unpaid fees can't play." },
+  { leagueId: tsl.league.id, title: "Spring 2026 is in the books", body: "The final spring table stays online under Seasons. Trophies for the top three get handed out before the first game of the new year." },
 ]);
 
-console.log("✓ Seeded 3 demo leagues");
+console.log("✓ Seeded 4 demo leagues");
 void admin;

@@ -6,7 +6,7 @@ import { QuickScore } from "@/components/QuickScore";
 import { TeamCrest } from "@/components/TeamCrest";
 import { toLocalInput } from "@/lib/format";
 import { allows, NEEDS } from "@/lib/permissions";
-import { addEvent, deleteEvent, deleteMatch, updateMatch } from "../../actions";
+import { addEvent, deleteEvent, deleteMatch, setMatchVideo, updateMatch } from "../../actions";
 
 const LABEL = { goal: "Goal", penalty: "Penalty goal", own_goal: "Own goal", yellow: "Yellow card", red: "Red card" } as const;
 
@@ -36,6 +36,16 @@ export default async function ManageMatch({ params }: PageProps<"/manage/match/[
           <section>
             <h2 className="mb-4 text-2xl font-medium tracking-tight">Live score</h2>
             <QuickScore match={match} home={home} away={away} tz={tz} />
+          </section>
+
+          <section>
+            <h2 className="mb-1 text-2xl font-medium tracking-tight">Watch link</h2>
+            <p className="mb-4 text-sm text-steel">Paste the YouTube link for this game: the live stream before kick-off, or the replay after. It shows under the match for everyone.</p>
+            <ActionForm action={setMatchVideo} className="flex flex-col gap-2 sm:flex-row">
+              <input type="hidden" name="matchId" value={match.id} />
+              <input className="input" type="text" inputMode="url" name="videoUrl" defaultValue={match.videoUrl ?? ""} placeholder="https://youtube.com/watch?v=…" aria-label="YouTube link" />
+              <SubmitButton variant="ghost" className="shrink-0">Save link</SubmitButton>
+            </ActionForm>
           </section>
 
           <section>

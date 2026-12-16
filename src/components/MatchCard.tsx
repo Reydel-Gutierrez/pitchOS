@@ -2,6 +2,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import type { Match, Team } from "@/db/schema";
 import { TeamCrest } from "./TeamCrest";
+import { MonitorPlay } from "lucide-react";
 import { StatusPill } from "./StatusPill";
 import { fmtDay, fmtTime } from "@/lib/format";
 
@@ -30,7 +31,14 @@ export function MatchCard({ match, home, away, tz, leagueSlug, showDate = true, 
           {match.kickoff ? fmtTime(match.kickoff, tz) : "Time TBD"}
           {match.venue ? ` · ${match.venue}` : ""}
         </span>
-        <StatusPill status={match.status} className="shrink-0" />
+        <span className="flex shrink-0 items-center gap-1.5">
+          {match.videoUrl && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium" title={match.status === "finished" ? "Replay available" : "Stream available"}>
+              <MonitorPlay className="size-3.5" /> {match.status === "finished" ? "Replay" : "Stream"}
+            </span>
+          )}
+          <StatusPill status={match.status} className="shrink-0" />
+        </span>
       </div>
       <div className="grid grid-cols-[1fr_auto] items-center gap-y-3">
         <TeamLine team={home} won={homeWon} faded={awayWon} highlight={highlightTeamId === home.id} />

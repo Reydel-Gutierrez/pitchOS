@@ -33,7 +33,9 @@ npm run setup                   # creates the database and a demo league
 npm run dev                     # http://localhost:3000
 ```
 
-The demo seed creates three leagues and five local logins, all listed in `scripts/seed.mts`: a platform admin, a league owner, a manager, a scorekeeper and a fan. Change or remove them before going live, or set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Run `npm run db:migrate` after pulling schema changes, and `npm run db:seed -- --force` to wipe and reseed.
+The demo seed creates four leagues (Tamiami Sunday League is the realistic one, with plain club badges in `scripts/seed-assets/teams` and a few real-looking photos) and five local logins, all listed in `scripts/seed.mts`: a platform admin, a league owner, a manager, a scorekeeper and a fan. Change or remove them before going live, or set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Run `npm run db:migrate` after pulling schema changes, and `npm run db:seed -- --force` to wipe and reseed.
+
+Every match can carry a YouTube link (live stream or replay). Scorekeepers and managers paste it on the match page in the league office; the public match page embeds it, the league home shows a "Watch live" button on the featured game, and "Link not ready yet" when there is none.
 
 To start with an empty site instead of the demo: run `npm run db:migrate`, then create your admin with the seed variables and delete the demo leagues from Branding & settings.
 

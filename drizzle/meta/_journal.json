@@ -15,6 +15,13 @@
       "when": 1797380208657,
       "tag": "0001_talented_energizer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797382618551,
+      "tag": "0002_skinny_jamie_braddock",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { loadView, leagueHref, type SP } from "@/lib/league";
 import { divisionTables, leaders, playerLines, splitMatches, teamMap } from "@/lib/stats";
 import { LeaderCard } from "@/components/LeaderCard";
+import { WatchCard } from "@/components/MatchVideo";
 import { MatchSpotlight } from "@/components/MatchSpotlight";
 import { MatchCard } from "@/components/MatchCard";
 import { StandingsTable } from "@/components/StandingsTable";
@@ -30,6 +31,8 @@ async function Overview({ params, searchParams }: { params: Promise<{ league: st
   const { live, results, upcoming } = splitMatches(scoped.matches);
   const spot = live[0] ?? upcoming[0] ?? results[0];
   const spotLabel = live[0] ? "Live now" : upcoming[0] ? "Next up" : "Latest result";
+  // The game to watch: a live one with a stream first, then any live game, then the next one up.
+  const watch = v.isCurrent ? (live.find((m) => m.videoUrl) ?? live[0] ?? upcoming[0]) : undefined;
   const railRound = live[0]?.round ?? upcoming[0]?.round;
   const rail = railRound ? scoped.matches.filter((m) => m.round === railRound && m.id !== spot?.id) : [];
   const lastRound = results[0]?.round;
@@ -60,10 +63,17 @@ async function Overview({ params, searchParams }: { params: Promise<{ league: st
         <div className="min-w-0 space-y-14">
           {spot ? (
             <section className="animate-rise">
-              <MatchSpotlight match={spot} home={tm.get(spot.homeTeamId)!} away={tm.get(spot.awayTeamId)!} tz={tz} leagueSlug={slug} label={spotLabel} accent={league.color} />
+              <MatchSpotlight match={spot} home={tm.get(spot.homeTeamId)!} away={tm.get(spot.awayTeamId)!} tz={tz} leagueSlug={slug} label={spotLabel} accent={league.color} watch={v.isCurrent} />
             </section>
           ) : (
             <EmptyState title="No matches yet">The schedule will appear here once it&apos;s published.</EmptyState>
+          )}
+
+          {watch && watch.id !== spot?.id && (
+            <section>
+              <SectionTitle>Watch</SectionTitle>
+              <WatchCard match={watch} home={tm.get(watch.homeTeamId)!} away={tm.get(watch.awayTeamId)!} tz={tz} leagueSlug={slug} />
+            </section>
           )}
 
           {rail.length > 0 && (

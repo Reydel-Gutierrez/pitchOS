@@ -17,6 +17,7 @@ import { roundRobin } from "@/lib/fixtures";
 import { fromLocalInput, slugify } from "@/lib/format";
 import { readImage } from "@/lib/images";
 import { isReserved } from "@/lib/reserved";
+import { normalizeVideoUrl } from "@/lib/video";
 import { HEX, int, optStr, str, type ActionState } from "@/lib/actions-util";
 import type { LeagueRole } from "@/db/schema";
 
@@ -615,6 +616,19 @@ export async function deleteEvent(fd: FormData) {
   await authorize(ev.leagueId, "score");
   await db.delete(S.matchEvents).where(eq(S.matchEvents.id, ev.id));
   bust(ev.leagueId);
+}
+
+/** Set or clear a match's YouTube link. Scorekeepers can do it, since they're the ones at the field streaming. */
+export async function setMatchVideo(_: ActionState, fd: FormData): Promise<ActionState> {
+  const m = await row(S.matches, str(fd, "matchId"));
+  if (!m) return { error: "Match not found." };
+  await authorize(m.leagueId, "score");
+  const raw = str(fd, "videoUrl");
+  const url = normalizeVideoUrl(raw);
+  if (raw && !url) return { error: "Paste a YouTube link, like youtube.com/watch?v=… or youtu.be/…" };
+  await db.update(S.matches).set({ videoUrl: url }).where(eq(S.matches.id, m.id));
+  bust(m.leagueId);
+  return { ok: url ? "Video link saved. It now shows on the match page." : "Video link removed." };
 }
 
 export async function bumpScore(fd: FormData) {
