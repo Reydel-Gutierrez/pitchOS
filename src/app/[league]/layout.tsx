@@ -142,19 +142,15 @@ async function LeagueShell({
                   <PitchLines className="pointer-events-none absolute inset-0 -z-10 h-full w-full text-paper/[0.07]" />
                 </>
               )}
-              {/* Oversized crest watermark */}
-              <div className="pointer-events-none absolute -right-16 top-1/2 -z-10 hidden -translate-y-1/2 opacity-[0.1] grayscale md:block">
-                <LeagueMark league={league} className="size-[560px]" />
-              </div>
-
-              <div className="mx-auto max-w-[1440px] px-5 pb-8 pt-8 md:px-12 md:pb-10 md:pt-20">
-                <div className="flex flex-col gap-5 md:flex-row md:items-end md:gap-10">
-                  <LeagueMark
-                    league={league}
-                    className="size-20 drop-shadow-[0_8px_24px_rgba(0,0,0,0.45)] md:size-40"
-                  />
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-paper/70 md:text-base">
+              <div className="mx-auto grid max-w-[1440px] items-center gap-10 px-5 pb-8 pt-8 md:px-12 md:pb-12 md:pt-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
+                <div className="min-w-0">
+                  {/* Phone and tablet: crest beside the season line, then the name. */}
+                  <div className="flex items-center gap-4 lg:block">
+                    <LeagueMark
+                      league={league}
+                      className="size-24 shrink-0 drop-shadow-[0_8px_24px_rgba(0,0,0,0.45)] sm:size-28 lg:hidden"
+                    />
+                    <div className="flex flex-col items-start gap-2 text-sm font-medium text-paper/70 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 md:text-base">
                       {season && <span>Season {season.name}</span>}
                       {live > 0 && (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-live px-2.5 py-0.5 text-xs font-medium text-paper">
@@ -163,11 +159,10 @@ async function LeagueShell({
                         </span>
                       )}
                     </div>
-                    <h1 className="display mt-2 text-[44px] leading-[0.92] sm:text-7xl md:text-[96px] xl:text-[112px]">
-                      {league.name}
-                    </h1>
                   </div>
-                </div>
+                  <h1 className="display mt-5 text-[44px] leading-[0.92] sm:text-7xl md:text-[88px] lg:mt-3 xl:text-[104px]">
+                    {league.name}
+                  </h1>
                 {league.description && (
                   <p className="mt-6 max-w-xl text-base text-paper/75 md:text-lg">
                     {league.description}
@@ -197,6 +192,18 @@ async function LeagueShell({
                     </div>
                   ))}
                 </dl>
+                </div>
+                {/* Desktop: the crest, big, as the hero's second column. */}
+                <div className="relative hidden lg:grid lg:place-items-center">
+                  <div
+                    className="absolute inset-0 -z-10 scale-125 rounded-full opacity-50 blur-3xl"
+                    style={{ background: `radial-gradient(circle, ${league.color}, transparent 65%)` }}
+                  />
+                  <LeagueMark
+                    league={league}
+                    className="size-[300px] drop-shadow-[0_20px_50px_rgba(0,0,0,0.55)] xl:size-[360px]"
+                  />
+                </div>
               </div>
             </section>
           </>
