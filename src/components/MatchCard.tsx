@@ -24,9 +24,9 @@ export function MatchCard({ match, home, away, tz, leagueSlug, showDate = true, 
   const homeWon = match.status === "finished" && hs > as;
   const awayWon = match.status === "finished" && as > hs;
   return (
-    <Link href={`/${leagueSlug}/m/${match.id}`} className="group block bg-mist p-4 transition hover:bg-concrete/70 sm:p-5">
+    <Link href={`/${leagueSlug}/m/${match.id}`} className="group block min-w-0 bg-mist p-4 transition hover:bg-concrete/70 sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-2 text-sm text-steel">
-        <span className="tabular truncate">
+        <span className="tabular min-w-0 leading-snug">
           {showDate ? `${fmtDay(match.kickoff, tz)} · ` : ""}
           {match.kickoff ? fmtTime(match.kickoff, tz) : "Time TBD"}
           {match.venue ? ` · ${match.venue}` : ""}
@@ -56,7 +56,7 @@ function TeamLine({ team, won, faded, highlight }: { team: Team; won: boolean; f
       <TeamCrest team={team} size={28} />
       <span
         className={clsx(
-          "truncate text-base font-medium",
+          "text-base font-medium leading-tight",
           faded ? "text-steel" : "text-obsidian",
           highlight && "underline decoration-2 underline-offset-4",
         )}

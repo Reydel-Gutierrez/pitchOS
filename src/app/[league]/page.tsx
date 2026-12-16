@@ -121,10 +121,15 @@ async function Overview({ params, searchParams }: { params: Promise<{ league: st
                       <TeamCrest team={inForm.team} size={56} />
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-medium uppercase tracking-[0.14em] text-paper/60">In form</p>
-                        <p className="truncate text-lg font-medium">{inForm.team.name}</p>
+                        <p className="text-lg font-medium leading-tight">{inForm.team.name}</p>
                         <p className="text-sm text-paper/70">{formPts(inForm)} of the last {inForm.form.length * 3} points</p>
+                        <div className="mt-2 min-[420px]:hidden">
+                          <FormBadges form={inForm.form} inverse />
+                        </div>
                       </div>
-                      <FormBadges form={inForm.form} inverse />
+                      <div className="hidden min-[420px]:block">
+                        <FormBadges form={inForm.form} inverse />
+                      </div>
                     </div>
                   </Link>
                 )}
@@ -133,7 +138,7 @@ async function Overview({ params, searchParams }: { params: Promise<{ league: st
                     <TeamCrest team={wall.team} size={56} />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium uppercase tracking-[0.14em] text-steel">Best defence</p>
-                      <p className="truncate text-lg font-medium">{wall.team.name}</p>
+                      <p className="text-lg font-medium leading-tight">{wall.team.name}</p>
                       <p className="text-sm text-steel">{wall.goalsAgainst} conceded in {wall.played} matches</p>
                     </div>
                     <span className="font-display text-4xl tabular">{(wall.goalsAgainst / wall.played).toFixed(1)}</span>
@@ -151,15 +156,15 @@ async function Overview({ params, searchParams }: { params: Promise<{ league: st
                       </p>
                       <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                         <span className="flex min-w-0 items-center justify-end gap-2 text-right">
-                          <span className="truncate font-medium">{tm.get(m.homeTeamId)!.shortName ?? tm.get(m.homeTeamId)!.name}</span>
-                          <TeamCrest team={tm.get(m.homeTeamId)!} size={36} />
+                          <span className="whitespace-nowrap font-medium">{tm.get(m.homeTeamId)!.shortName ?? tm.get(m.homeTeamId)!.name}</span>
+                          <TeamCrest team={tm.get(m.homeTeamId)!} size={36} className="size-7 min-[400px]:size-9" />
                         </span>
                         <span className="bg-obsidian px-3 py-1.5 font-display text-2xl tabular text-paper">
                           {m.homeScore}–{m.awayScore}
                         </span>
                         <span className="flex min-w-0 items-center gap-2">
-                          <TeamCrest team={tm.get(m.awayTeamId)!} size={36} />
-                          <span className="truncate font-medium">{tm.get(m.awayTeamId)!.shortName ?? tm.get(m.awayTeamId)!.name}</span>
+                          <TeamCrest team={tm.get(m.awayTeamId)!} size={36} className="size-7 min-[400px]:size-9" />
+                          <span className="whitespace-nowrap font-medium">{tm.get(m.awayTeamId)!.shortName ?? tm.get(m.awayTeamId)!.name}</span>
                         </span>
                       </div>
                     </Link>

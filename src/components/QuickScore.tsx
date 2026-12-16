@@ -20,7 +20,7 @@ export function QuickScore({ match, home, away, tz }: { match: Match; home: Team
       {[["home", home, match.homeScore] as const, ["away", away, match.awayScore] as const].map(([side, team, score]) => (
         <div key={side} className="flex items-center gap-3 py-1.5">
           <TeamCrest team={team} size={28} />
-          <span className="min-w-0 flex-1 truncate font-medium">{team.name}</span>
+          <span className="min-w-0 flex-1 font-medium leading-tight">{team.name}</span>
           <form action={bumpScore}>
             <input type="hidden" name="matchId" value={match.id} />
             <input type="hidden" name="side" value={side} />

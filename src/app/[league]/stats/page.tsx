@@ -78,8 +78,8 @@ async function Stats({ params, searchParams }: { params: Promise<{ league: strin
                     <span className="flex items-center gap-3">
                       <PlayerPhoto player={r.player} team={r.team} size={40} />
                       <span className="min-w-0">
-                        <span className="block truncate font-medium">{r.player.name}</span>
-                        <Link href={teamHref(r.team.slug)} className="block truncate text-sm text-steel hover:text-obsidian md:hidden">
+                        <span className="block font-medium leading-tight">{r.player.name}</span>
+                        <Link href={teamHref(r.team.slug)} className="block text-sm leading-tight text-steel hover:text-obsidian md:hidden">
                           {r.team.name}
                         </Link>
                       </span>
@@ -160,7 +160,7 @@ function Stat({ label, value, team }: { label: string; value: React.ReactNode; t
         {team && <TeamCrest team={team} size={28} />}
         <span className="tabular font-display text-4xl font-medium md:text-5xl">{value}</span>
       </div>
-      {team && <p className="mt-2 truncate text-sm font-medium">{team.name}</p>}
+      {team && <p className="mt-2 text-sm font-medium leading-tight">{team.name}</p>}
     </div>
   );
 }

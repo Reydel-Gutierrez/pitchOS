@@ -112,7 +112,7 @@ export default async function PlatformHome() {
                 ))}
               </div>
             )}
-            <dl className="mt-12 grid max-w-xl grid-cols-4 border-t border-paper/15 pt-5">
+            <dl className="mt-12 grid max-w-xl grid-cols-2 gap-x-4 gap-y-5 border-t border-paper/15 pt-5 min-[400px]:grid-cols-4">
               {[
                 ["Leagues", totals.leagues],
                 ["Teams", totals.teams],
@@ -121,7 +121,7 @@ export default async function PlatformHome() {
               ].map(([k, v]) => (
                 <div key={k}>
                   <dd className="font-display text-3xl tabular md:text-4xl">{v}</dd>
-                  <dt className="mt-1 text-xs uppercase tracking-[0.12em] text-paper/55">{k}</dt>
+                  <dt className="mt-1 text-[11px] uppercase tracking-[0.1em] text-paper/55 sm:text-xs sm:tracking-[0.12em]">{k}</dt>
                 </div>
               ))}
             </dl>
@@ -151,7 +151,7 @@ export default async function PlatformHome() {
                 ].map(([t, s]) => (
                   <div key={(t as Team).id} className="flex items-center gap-3 py-1">
                     <TeamCrest team={t as Team} size={24} />
-                    <span className="flex-1 truncate font-medium">{(t as Team).name}</span>
+                    <span className="flex-1 font-medium leading-tight">{(t as Team).name}</span>
                     <span className="font-display text-2xl tabular">{(s as number | null) ?? 0}</span>
                   </div>
                 ))}
@@ -214,8 +214,8 @@ export default async function PlatformHome() {
                     <LeagueMark league={s.league} className="absolute right-3 top-3 size-10 drop-shadow" />
                     <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4 text-paper">
                       <div className="min-w-0">
-                        <p className="truncate text-lg font-medium leading-tight">{s.player.name}</p>
-                        <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-paper/70">
+                        <p className="text-lg font-medium leading-tight">{s.player.name}</p>
+                        <p className="mt-1 flex items-center gap-1.5 text-sm leading-tight text-paper/70">
                           <TeamCrest team={s.team} size={16} /> {s.team.name}
                         </p>
                       </div>
@@ -301,7 +301,7 @@ function Featured({ f }: { f: NonNullable<Awaited<ReturnType<typeof platformData
                 <li key={r.team.id} className="flex items-center gap-3 border-b border-concrete py-2.5">
                   <span className="w-5 text-sm text-steel tabular">{i + 1}</span>
                   <TeamCrest team={r.team} size={24} />
-                  <span className="flex-1 truncate font-medium">{r.team.name}</span>
+                  <span className="flex-1 font-medium leading-tight">{r.team.name}</span>
                   <span className="w-8 text-right text-sm text-steel tabular">{r.played}</span>
                   <span className="w-10 text-right font-display text-xl tabular">{r.points}</span>
                 </li>
@@ -314,8 +314,8 @@ function Featured({ f }: { f: NonNullable<Awaited<ReturnType<typeof platformData
             <PlayerPhoto player={top.player} team={top.team} size={64} />
             <span className="min-w-0 flex-1">
               <span className="block text-xs uppercase tracking-[0.14em] text-paper/60">Top scorer</span>
-              <span className="block truncate text-lg font-medium">{top.player.name}</span>
-              <span className="block truncate text-sm text-paper/70">{top.team.name}</span>
+              <span className="block text-lg font-medium leading-tight">{top.player.name}</span>
+              <span className="block text-sm leading-tight text-paper/70">{top.team.name}</span>
             </span>
             <span className="font-display text-5xl tabular">{top.value}</span>
           </Link>

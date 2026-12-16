@@ -98,7 +98,7 @@ export function WatchCard({ match, home, away, tz, leagueSlug }: { match: Match;
       </div>
       <div className="min-w-0 flex-1 py-1">
         <p className="text-xs font-medium uppercase tracking-[0.14em] text-steel">{live ? "Watch live" : "Up next on stream"}</p>
-        <p className="mt-1 truncate text-lg font-medium">{title}</p>
+        <p className="mt-1 text-lg font-medium leading-tight">{title}</p>
         <p className="text-sm text-steel">{when}</p>
         <p className={`mt-3 inline-flex items-center gap-1.5 text-sm font-medium ${match.videoUrl ? "" : "text-steel"}`}>
           {match.videoUrl ? (

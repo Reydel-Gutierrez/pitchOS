@@ -22,7 +22,7 @@ export function StandingsTable({ rows, leagueSlug, seasonQuery, compact = false,
     <table className="w-full text-[15px]">
       <thead>
         <tr className="border-b border-obsidian text-left text-xs font-medium text-steel">
-          <th className={clsx("py-3 font-medium", compact ? "w-9" : "w-14 pl-3")}>#</th>
+          <th className={clsx("py-3 font-medium", compact ? "w-9" : "w-12 pl-3 sm:w-14")}>#</th>
           <th className="py-3 font-medium">Team</th>
           <th className="w-9 py-3 text-center font-medium">P</th>
           {!compact && <th className="hidden w-9 py-3 text-center font-medium sm:table-cell">W</th>}
@@ -59,9 +59,9 @@ export function StandingsTable({ rows, leagueSlug, seasonQuery, compact = false,
                 </span>
               </td>
               <td className={compact ? "py-3" : "py-3.5"}>
-                <Link href={`/${leagueSlug}/teams/${r.team.slug}${seasonQuery ? `?season=${seasonQuery}` : ""}`} className="flex min-w-0 items-center gap-3">
-                  <TeamCrest team={r.team} size={crest} />
-                  <span className="truncate font-medium">{r.team.name}</span>
+                <Link href={`/${leagueSlug}/teams/${r.team.slug}${seasonQuery ? `?season=${seasonQuery}` : ""}`} className="flex min-w-0 items-center gap-2 sm:gap-3">
+                  <TeamCrest team={r.team} size={crest} className={compact ? undefined : "size-6 sm:size-[30px]"} />
+                  <span className="font-medium leading-tight">{r.team.name}</span>
                 </Link>
               </td>
               <td className="tabular py-3 text-center text-steel">{r.played}</td>

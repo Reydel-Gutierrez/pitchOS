@@ -69,7 +69,7 @@ async function TeamView({ params, searchParams }: { params: Promise<{ league: st
           <TeamCrest team={team} size={144} className="size-24 drop-shadow-[0_14px_30px_rgba(0,0,0,0.5)] md:size-36" />
           <div className="min-w-0">
             <p className="text-sm text-paper/65">{team.coach ? `Coach ${team.coach}` : v.league.name}</p>
-            <h2 className="display mt-1 text-5xl leading-[0.95] md:text-7xl">{team.name}</h2>
+            <h2 className="display mt-1 text-4xl leading-[0.95] [overflow-wrap:anywhere] min-[400px]:text-5xl md:text-7xl">{team.name}</h2>
             <div className="mt-5">
               <Suspense fallback={null}>
                 <FollowButton kind="team" targetId={team.id} inverse />
@@ -91,7 +91,7 @@ async function TeamView({ params, searchParams }: { params: Promise<{ league: st
                 <dt className="mt-1 text-xs uppercase tracking-[0.12em] text-paper/55">{k}</dt>
               </div>
             ))}
-            <div>
+            <div className="col-span-3 sm:col-span-1">
               <dd className="flex h-9 items-center md:h-10">{where.row.form.length ? <FormBadges form={where.row.form.slice(-5)} inverse /> : "–"}</dd>
               <dt className="mt-1 text-xs uppercase tracking-[0.12em] text-paper/55">Form</dt>
             </div>
@@ -140,7 +140,7 @@ async function TeamView({ params, searchParams }: { params: Promise<{ league: st
                           <li key={pl.id} className="flex items-center gap-3 border-b border-concrete py-2.5">
                             <PlayerPhoto player={pl} team={team} size={40} badge={false} />
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate font-medium">{pl.name}</span>
+                              <span className="block font-medium leading-tight">{pl.name}</span>
                               <span className="text-sm text-steel">#{pl.number ?? "–"}</span>
                             </span>
                             <span className="flex gap-4 text-sm tabular text-steel">

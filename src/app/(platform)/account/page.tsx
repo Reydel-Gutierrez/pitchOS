@@ -73,7 +73,7 @@ async function Account() {
                 <div className="mb-4 flex flex-wrap items-center gap-3">
                   <TeamCrest team={team} size={36} />
                   <div className="min-w-0 flex-1">
-                    <Link href={`/${league.slug}/teams/${team.slug}`} className="block truncate text-xl font-medium hover:underline">{team.name}</Link>
+                    <Link href={`/${league.slug}/teams/${team.slug}`} className="block text-xl font-medium leading-tight hover:underline">{team.name}</Link>
                     <Link href={`/${league.slug}`} className="text-sm text-steel hover:underline">{league.name}</Link>
                   </div>
                   <FollowButton kind="team" targetId={team.id} />

@@ -98,7 +98,7 @@ async function LeagueShell({
             aria-label={`${league.name} home`}
           >
             <LeagueMark league={league} className="size-9" />
-            <span className="truncate font-display text-base font-medium uppercase tracking-tight sm:text-lg md:text-xl">
+            <span className="line-clamp-2 font-display text-[15px] font-medium uppercase leading-tight tracking-tight sm:text-lg md:text-xl">
               {league.name}
             </span>
           </Link>

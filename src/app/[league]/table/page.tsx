@@ -54,7 +54,7 @@ async function Table({ params, searchParams }: { params: Promise<{ league: strin
                     <div className="mt-6 flex items-center gap-4">
                       <TeamCrest team={first.team} size={72} className="size-16 drop-shadow-[0_6px_18px_rgba(0,0,0,0.5)] md:size-[72px]" />
                       <div className="min-w-0">
-                        <p className="truncate font-display text-2xl font-medium md:text-3xl">{first.team.name}</p>
+                        <p className="font-display text-2xl font-medium leading-tight md:text-3xl">{first.team.name}</p>
                         <p className="text-sm text-paper/70">
                           {first.won}W {first.drawn}D {first.lost}L · {first.goalDiff > 0 ? "+" : ""}
                           {first.goalDiff} GD
@@ -81,7 +81,7 @@ async function Table({ params, searchParams }: { params: Promise<{ league: strin
                       <TeamCrest team={r.team} size={56} className="size-10 sm:size-14" />
                     </div>
                     <div className="relative mt-6 sm:mt-8">
-                      <p className="truncate text-lg font-medium">{r.team.name}</p>
+                      <p className="text-lg font-medium leading-tight">{r.team.name}</p>
                       <p className="text-sm text-steel">
                         <span className="font-display text-2xl tabular text-obsidian">{r.points}</span> pts<span className="hidden sm:inline"> · {first.points - r.points} behind</span>
                       </p>
