@@ -42,3 +42,7 @@ next-env.d.ts
 
 # local database
 /data
+
+# deploy secrets and backups
+/deploy/.env
+/deploy/backups
