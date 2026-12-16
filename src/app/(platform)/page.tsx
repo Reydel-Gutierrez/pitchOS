@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRight, CalendarCheck, Palette, Smartphone } from "lucide-react";
 import { currentSeason, getLeagueCards, getLeagueMeta, getPlatformLive, getSeasonData, type LeagueCard } from "@/lib/data";
 import { divisionTables, leaders, playerLines, splitMatches, teamMap, type PlayerLine } from "@/lib/stats";
@@ -49,7 +50,39 @@ async function platformData(leagues: LeagueCard[]) {
   return { ticks, scorers, featured, totals: { leagues: leagues.length, teams, played, goals } };
 }
 
-export default async function PlatformHome() {
+/**
+ * The home page shows live scores, cached for only a minute (stale 30s). Next.js keeps
+ * caches that short out of the instant App Shell, so they must stream inside <Suspense>:
+ * the shell (header, hero frame) shows at once and the live content fills in.
+ */
+export default function PlatformHome() {
+  return (
+    <Suspense fallback={<HomeSkeleton />}>
+      <PlatformHomeContent />
+    </Suspense>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading leagues">
+      <section className="bg-obsidian">
+        <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-14 md:px-12 md:pb-24 md:pt-24">
+          <div className="h-4 w-48 animate-pulse rounded bg-paper/10" />
+          <div className="mt-6 h-36 max-w-2xl animate-pulse rounded bg-paper/10 md:h-64" />
+          <div className="mt-8 h-12 max-w-xl animate-pulse rounded-full bg-paper/10" />
+        </div>
+      </section>
+      <div className="mx-auto grid max-w-[1440px] gap-4 px-5 py-14 sm:grid-cols-2 md:px-12 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-80 animate-pulse bg-mist" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function PlatformHomeContent() {
   "use cache";
   const [leagues, live] = await Promise.all([getLeagueCards(), getPlatformLive()]);
   const { ticks, scorers, featured, totals } = await platformData(leagues);

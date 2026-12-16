@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { sealData, unsealData } from "iron-session";
 
@@ -16,6 +17,9 @@ function password() {
 export async function getSession(): Promise<SessionData> {
   const cookie = (await cookies()).get(COOKIE_NAME)?.value;
   if (!cookie) return {};
+  // Unsealing checks the cookie's expiry against the current time. io() marks that as
+  // request-time work, so Next.js doesn't treat it as a timestamp baked into a prerender.
+  await io();
   try {
     return await unsealData<SessionData>(cookie, { password: password(), ttl: MAX_AGE });
   } catch {
