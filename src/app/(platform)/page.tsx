@@ -10,9 +10,9 @@ import { PitchLines } from "@/components/Logo";
 import { SearchBox } from "@/components/SearchBox";
 import { TeamCrest } from "@/components/TeamCrest";
 import { PlayerPhoto } from "@/components/PlayerPhoto";
-import type { Match, Team } from "@/db/schema";
+import { ScoreTicker, type Tick } from "@/components/ScoreTicker";
+import type { Team } from "@/db/schema";
 
-type Tick = { match: Match; league: LeagueCard; home: Team; away: Team };
 
 /** Everything the front page shows, from the same cached league data the league pages use. */
 async function platformData(leagues: LeagueCard[]) {
@@ -34,7 +34,7 @@ async function platformData(leagues: LeagueCard[]) {
   for (const { league, data } of ok) {
     const tm = teamMap(data);
     const { live, results } = splitMatches(data.matches);
-    for (const m of [...live, ...results.slice(0, 4)]) ticks.push({ match: m, league, home: tm.get(m.homeTeamId)!, away: tm.get(m.awayTeamId)! });
+    for (const m of [...live, ...results.slice(0, 4)]) ticks.push({ match: m, league, leagueSlug: league.slug, home: tm.get(m.homeTeamId)!, away: tm.get(m.awayTeamId)! });
     for (const p of playerLines(data)) players.push({ ...p, league });
     teams += new Set(data.entries.map((e) => e.teamId)).size;
     for (const m of data.matches)
@@ -162,37 +162,7 @@ export default async function PlatformHome() {
       </section>
 
       {/* ───────── Score ticker ───────── */}
-      {ticks.length > 0 && (
-        <section className="overflow-hidden border-b border-concrete bg-paper" aria-label="Live scores and latest results">
-          <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
-            {[0, 1].map((copy) => (
-              <ul key={copy} className="flex shrink-0" aria-hidden={copy === 1}>
-                {ticks.map(({ match, league, home, away }) => (
-                  <li key={match.id + copy}>
-                    <Link href={`/${league.slug}/m/${match.id}`} className="flex items-center gap-3 border-r border-concrete px-6 py-4 hover:bg-mist" tabIndex={copy ? -1 : undefined}>
-                      <LeagueMark league={league} className="size-6" />
-                      {match.status === "live" ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-live">
-                          <span className="size-1.5 rounded-full bg-live animate-pulse-live" /> LIVE
-                        </span>
-                      ) : (
-                        <span className="text-xs font-medium text-steel">FT</span>
-                      )}
-                      <TeamCrest team={home} size={20} />
-                      <span className="text-sm font-medium">{home.shortName}</span>
-                      <span className="font-display text-lg tabular">
-                        {match.homeScore}–{match.awayScore}
-                      </span>
-                      <span className="text-sm font-medium">{away.shortName}</span>
-                      <TeamCrest team={away} size={20} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ))}
-          </div>
-        </section>
-      )}
+      <ScoreTicker ticks={ticks} />
 
       <main className="mx-auto max-w-[1440px] space-y-24 px-5 py-14 md:px-12 md:py-20">
         {/* ───────── Leagues ───────── */}

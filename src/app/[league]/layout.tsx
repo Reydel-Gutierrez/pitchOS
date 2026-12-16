@@ -10,6 +10,8 @@ import { LeagueMark } from "@/components/LeagueMark";
 import { HeroSwitch } from "@/components/HeroSwitch";
 import { mediaUrl } from "@/lib/media";
 import { FollowButton } from "@/components/FollowButton";
+import { ScoreTicker, type Tick } from "@/components/ScoreTicker";
+import { splitMatches } from "@/lib/stats";
 
 export const generateStaticParams = leagueStaticParams;
 
@@ -68,6 +70,14 @@ async function LeagueShell({
     ...played,
     ...(data?.matches.filter((m) => m.status === "live") ?? []),
   ].reduce((n, m) => n + (m.homeScore ?? 0) + (m.awayScore ?? 0), 0);
+  // This league's own scores only: live, the latest results, then the next fixtures.
+  const tm = new Map(data?.teams.map((t) => [t.id, t]) ?? []);
+  const split = data ? splitMatches(data.matches) : null;
+  const ticks: Tick[] = split
+    ? [...split.live, ...split.results.slice(0, 10), ...split.upcoming.slice(0, 5)]
+        .filter((m) => tm.has(m.homeTeamId) && tm.has(m.awayTeamId))
+        .map((m) => ({ match: m, home: tm.get(m.homeTeamId)!, away: tm.get(m.awayTeamId)!, leagueSlug: league.slug }))
+    : [];
   const stats = [
     { label: "Teams", value: data?.entries.length ?? 0 },
     { label: "Played", value: played.length },
@@ -233,6 +243,7 @@ async function LeagueShell({
       />
       {/* The league's color: one thin rule, never on controls */}
       <div className="h-1" style={{ background: league.color }} />
+      <ScoreTicker ticks={ticks} tz={league.timezone} label={`${league.name} scores`} />
       <main className="mx-auto max-w-[1440px] px-5 py-10 md:px-12 md:py-12">
         {children}
       </main>
