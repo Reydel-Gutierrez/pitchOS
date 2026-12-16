@@ -72,5 +72,8 @@ export function leagueHref(slug: string, path = "", query: { season?: string; co
 
 export async function leagueStaticParams() {
   const leagues = await getLeagueCards(true);
+  // Cache Components needs at least one param to validate the route at build time. On a fresh,
+  // empty database (a first deploy) use a slug no league can take: reserved slugs can't start with "_".
+  if (!leagues.length) return [{ league: "_none" }];
   return leagues.map((l) => ({ league: l.slug }));
 }
