@@ -1,5 +1,5 @@
 /**
- * Seeds demo leagues so PitchOS looks alive on first run.
+ * Seeds demo leagues so REYS looks alive on first run.
  * Local-only demo logins (change or remove before going live):
  *   admin@pitchos.local   / pitchos-admin      platform admin
  *   owner@pitchos.local   / pitchos-owner      owner of Sunday Premier League

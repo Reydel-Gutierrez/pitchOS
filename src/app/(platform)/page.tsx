@@ -170,7 +170,7 @@ export default async function PlatformHome() {
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm font-medium uppercase tracking-[0.14em] text-steel">Discover</p>
-              <h2 className="display mt-2 text-4xl md:text-6xl">Leagues on PitchOS</h2>
+              <h2 className="display mt-2 text-4xl md:text-6xl">Leagues on REYS</h2>
             </div>
             <Link href="/search" className="inline-flex items-center gap-1.5 font-medium underline underline-offset-4">
               Browse all <ArrowRight className="size-4" />
@@ -238,7 +238,7 @@ export default async function PlatformHome() {
           <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
             <div>
               <p className="text-sm font-medium uppercase tracking-[0.14em] text-paper/60">For organizers</p>
-              <h2 className="display mt-3 text-5xl md:text-7xl">Run your league on PitchOS</h2>
+              <h2 className="display mt-3 text-5xl md:text-7xl">Run your league on REYS</h2>
               <p className="mt-5 max-w-md text-paper/70">Your league gets its own home on the web, with your crest, your colors and your address. Fans follow along for free.</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/signup" className="btn-inverse">Get started</Link>

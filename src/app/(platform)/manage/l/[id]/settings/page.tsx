@@ -23,7 +23,7 @@ export default async function ManageSettings({ params }: PageProps<"/manage/l/[i
           <div className="sm:col-span-2">
             <label className="label" htmlFor="s-slug">Public address</label>
             <div className="flex items-stretch">
-              <span className="flex items-center border border-r-0 border-concrete bg-mist px-3 text-sm text-steel">pitchos.app/</span>
+              <span className="flex items-center border border-r-0 border-concrete bg-mist px-3 text-sm text-steel">reys.app/</span>
               <input className="input" id="s-slug" name="slug" defaultValue={league.slug} pattern="[a-z0-9-]+" required />
             </div>
             <p className="mt-1.5 text-sm text-steel">Lowercase letters, numbers and dashes. Changing it breaks old links.</p>
@@ -51,7 +51,7 @@ export default async function ManageSettings({ params }: PageProps<"/manage/l/[i
           </div>
           <div className="space-y-3 self-center">
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="listed" defaultChecked={league.listed} className="size-4 accent-obsidian" /> Show in PitchOS search
+              <input type="checkbox" name="listed" defaultChecked={league.listed} className="size-4 accent-obsidian" /> Show in REYS search
             </label>
             {user.role === "admin" && (
               <label className="flex items-center gap-2 text-sm">

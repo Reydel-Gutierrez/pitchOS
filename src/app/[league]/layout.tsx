@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LeagueTabs } from "@/components/LeagueTabs";
-import { CREATOR, PitchLines } from "@/components/Logo";
+import { CREATOR, LogoMark, PitchLines } from "@/components/Logo";
 import { UserMenu } from "@/components/UserMenu";
 import { loadLeagueMeta, leagueStaticParams } from "@/lib/league";
 import { currentSeason, getLeagueMeta, getSeasonData } from "@/lib/data";
@@ -25,7 +25,7 @@ export async function generateMetadata({
     title: { default: meta.league.name, template: `%s · ${meta.league.name}` },
     description:
       meta.league.description ??
-      `${meta.league.name} on PitchOS: fixtures, results, standings and stats.`,
+      `${meta.league.name} on REYS: fixtures, results, standings and stats.`,
     openGraph: meta.league.bannerAssetId
       ? { images: [mediaUrl(meta.league.bannerAssetId)!] }
       : undefined,
@@ -89,7 +89,7 @@ async function LeagueShell({
   ];
   return (
     <>
-      {/* The league's own top bar: its crest and name lead, PitchOS steps back. */}
+      {/* The league's own top bar: its crest and name lead, REYS steps back. */}
       <header className="sticky top-0 z-40 border-b border-concrete bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-5 md:px-12">
           <Link
@@ -291,9 +291,10 @@ async function LeagueShell({
               href="/"
               className="inline-flex items-center gap-1.5 hover:text-paper"
             >
-              Powered by{" "}
-              <span className="font-display text-sm font-medium text-paper/80">
-                PitchOS
+              Powered by
+              <LogoMark className="size-4 text-paper/80" />
+              <span className="font-display text-sm font-medium tracking-[0.06em] text-paper/80">
+                REYS
               </span>
             </Link>
             <span>Created by {CREATOR}. © 2026</span>

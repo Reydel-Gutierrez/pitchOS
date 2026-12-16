@@ -2,7 +2,7 @@ import { sqliteTable, text, integer, blob, primaryKey, index, uniqueIndex } from
 import { sql } from "drizzle-orm";
 
 /*
- * PitchOS data model. The league is the tenant: every row below a league
+ * REYS data model. The league is the tenant: every row below a league
  * carries league_id so authorization can always resolve "which league owns this?"
  * on the server, without trusting anything the browser sends.
  */

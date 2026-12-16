@@ -1,17 +1,42 @@
 import Link from "next/link";
 
 export const CREATOR = "Reydel Gutierrez";
-export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? "PitchOS";
+export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? "REYS";
+export const SITE_FULL_NAME = "REYS Soccer League Management System";
+export const SITE_TAGLINE = "Soccer League Management System";
 
-export function Logo() {
+/** Shield outline, the "R" and the ball (a pentagon panel), on a 48 grid. Shared with app/icon.svg. */
+export const MARK_SHIELD = "M24 2.5 43.5 9.5v18C43.5 38 35 44.5 24 46.5 13 44.5 4.5 38 4.5 27.5v-18Z";
+export const MARK_R = "M12.5 13H23.2a7.2 7.2 0 0 1 3.1 13.7L32 37h-6.1l-5.2-9.6h-2.6V37h-5.6Z M18.1 17.7v5.1h4.9a2.55 2.55 0 0 0 0-5.1Z";
+export const MARK_BALL = "M35.5 12.2l3 2.2-1.15 3.5h-3.7l-1.15-3.5z";
+
+/** The REYS mark: a shield with the R and a ball cut out, so it works on any background (takes currentColor). */
+export function LogoMark({ className = "size-8" }: { className?: string }) {
   return (
-    <Link href="/" className="flex items-center gap-2" aria-label={`${SITE_NAME} home`}>
-      <svg viewBox="0 0 24 24" className="size-7" aria-hidden>
-        <circle cx="12" cy="12" r="11" fill="#111" />
-        <path d="M12 6.2 15.4 8.7 14.1 12.7H9.9L8.6 8.7Z" fill="#fff" />
-        <path d="M12 1v5.2M15.4 8.7l5.3-1.8M14.1 12.7l3.3 4.6M9.9 12.7l-3.3 4.6M8.6 8.7 3.3 6.9" stroke="#fff" strokeWidth="1.2" />
-      </svg>
-      <span className="font-display text-2xl font-medium leading-none tracking-tight">{SITE_NAME}</span>
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <mask id="reys-cut">
+        <path d={MARK_SHIELD} fill="#fff" />
+        <path d={MARK_R} fill="#000" fillRule="evenodd" />
+        <path d={MARK_BALL} fill="#000" />
+      </mask>
+      <path d={MARK_SHIELD} fill="currentColor" mask="url(#reys-cut)" />
+    </svg>
+  );
+}
+
+/** Mark + REYS wordmark. `full` adds the "Soccer League Management System" line beside it. */
+export function Logo({ full = false, href = "/" }: { full?: boolean; href?: string }) {
+  return (
+    <Link href={href} className="flex items-center gap-2.5" aria-label={`${SITE_FULL_NAME} home`}>
+      <LogoMark className="size-8" />
+      <span className="font-display text-2xl font-medium leading-none tracking-[0.06em]">{SITE_NAME}</span>
+      {full && (
+        <span className="hidden border-l border-concrete pl-3 text-[10px] font-medium uppercase leading-[1.25] tracking-[0.14em] text-steel sm:block">
+          Soccer league
+          <br />
+          management system
+        </span>
+      )}
     </Link>
   );
 }

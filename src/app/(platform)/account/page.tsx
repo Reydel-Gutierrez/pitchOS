@@ -14,7 +14,7 @@ import { FollowButton } from "@/components/FollowButton";
 import { EmptyState } from "@/components/SectionTitle";
 import { changePassword, logout } from "../login/actions";
 
-export const metadata: Metadata = { title: "My PitchOS" };
+export const metadata: Metadata = { title: "My REYS" };
 
 export default function AccountPage() {
   return (
@@ -56,7 +56,7 @@ async function Account() {
     <div className="space-y-16">
       <div>
         <p className="text-steel">Signed in as {user.email}</p>
-        <h1 className="display mt-2 text-5xl md:text-[76px]">My PitchOS</h1>
+        <h1 className="display mt-2 text-5xl md:text-[76px]">My REYS</h1>
         {isStaff && (
           <Link href="/manage" className="btn-primary mt-6">
             Go to league office

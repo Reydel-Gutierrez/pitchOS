@@ -1,5 +1,5 @@
 {
-  "name": "pitchos",
+  "name": "reys",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -39,5 +39,5 @@
     "typescript": "^5"
   },
   "author": "Reydel Gutierrez",
-  "description": "PitchOS: a multi-league soccer hosting and management platform"
+  "description": "REYS Soccer League Management System: multi-league soccer hosting and management"
 }

@@ -1,18 +1,18 @@
-# PitchOS
+# REYS Soccer League Management System
 
 Created by **Reydel Gutierrez**.
 
 
-PitchOS is a soccer league hosting and management platform. It is fast and phone-first. Visitors see live scores, fixtures, standings, stats, teams and squads without an account. Managers run match day from their phone. Admins manage everything.
+REYS (short for REYS Soccer League Management System) is a soccer league hosting and management platform. It was first built under the working name PitchOS. It is fast and phone-first. Visitors see live scores, fixtures, standings, stats, teams and squads without an account. Managers run match day from their phone. Admins manage everything.
 
 ## Who can do what
 
-Every league gets its own page at `/<league-slug>` with its name, logo, banner and color, plus a small "Powered by PitchOS" credit. The home page lists and searches every league.
+Every league gets its own page at `/<league-slug>` with its name, logo, banner and color, plus a small "Powered by REYS" credit. The home page lists and searches every league.
 
 | Role | Scope | Can |
 | --- | --- | --- |
 | Visitor | Everything public | Live scores, fixtures, results, tables, stats, teams, squads, news and past seasons, with no account |
-| Fan | Their own account | Follow any number of leagues and teams; "My PitchOS" shows their live, next and last matches |
+| Fan | Their own account | Follow any number of leagues and teams; "My REYS" shows their live, next and last matches |
 | Scorekeeper | One league | Live scores, goals and cards on match day |
 | Manager | One league | Plus seasons, competitions, divisions, teams, squads, schedules, news |
 | Owner | One league | Plus staff, branding (logo, banner, color, address) and settings |
@@ -57,4 +57,4 @@ Monochrome gallery style: white pages, black type, hairline dividers, pill butto
 
 ## Credits
 
-PitchOS was created by Reydel Gutierrez. © 2026 Reydel Gutierrez. All rights reserved.
+REYS was created by Reydel Gutierrez. © 2026 Reydel Gutierrez. All rights reserved.

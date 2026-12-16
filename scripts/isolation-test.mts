@@ -103,7 +103,7 @@ await as("owner@pitchos.local", "pitchos-owner", async (page) => {
 await as("fan@pitchos.local", "pitchos-fan", async (page) => {
   await page.goto(`${BASE}/manage`);
   await page.waitForURL((u) => u.pathname === "/account", { timeout: 8000 }).catch(() => {});
-  check(new URL(page.url()).pathname === "/account", "fan is sent to My PitchOS, not the league office");
+  check(new URL(page.url()).pathname === "/account", "fan is sent to My REYS, not the league office");
 });
 
 await browser.close();
