@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Let phones and other computers on the home network use the dev server.
+  allowedDevOrigins: ["192.168.1.*"],
   partialPrefetching: true,
   // Old Golazo-era URLs keep working.
   async redirects() {
