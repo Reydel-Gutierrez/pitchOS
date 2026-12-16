@@ -4,7 +4,9 @@ import { loadManagedTeam } from "@/lib/manage-data";
 import { ActionForm, ConfirmButton, SubmitButton } from "@/components/ActionForm";
 import { TeamCrest } from "@/components/TeamCrest";
 import { ManageSeasonBar } from "@/components/ManageSeasonBar";
-import { addPlayers, deletePlayer, deleteTeam, updatePlayer, updateTeam } from "../../actions";
+import { addPlayers, deletePlayer, deleteTeam, setPlayerPhoto, updatePlayer, updateTeam } from "../../actions";
+import { PlayerPhoto } from "@/components/PlayerPhoto";
+import { PhotoUpload } from "@/components/PhotoUpload";
 
 export default async function ManageTeam({ params, searchParams }: PageProps<"/manage/team/[id]">) {
   const { id } = await params;
@@ -30,6 +32,8 @@ export default async function ManageTeam({ params, searchParams }: PageProps<"/m
             <ul className="mb-8 border-t border-obsidian">
               {players.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 border-b border-concrete py-2">
+                  <PlayerPhoto player={p} team={team} size={40} badge={false} />
+                  <PhotoUpload action={setPlayerPhoto} playerId={p.id} label={`Upload a photo of ${p.name}`} />
                   <form action={updatePlayer} className="flex flex-1 items-center gap-2">
                     <input type="hidden" name="playerId" value={p.id} />
                     <input className="input w-16 !py-2 text-center" name="number" defaultValue={p.number ?? ""} inputMode="numeric" aria-label="Number" />

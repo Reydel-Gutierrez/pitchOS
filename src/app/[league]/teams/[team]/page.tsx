@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { currentSeason, getLeagueTeams, getSeasonData } from "@/lib/data";
 import { loadView, leagueHref, scopeToCompetition, type SP } from "@/lib/league";
-import { divisionTables, splitMatches, teamMap, teamRow, topScorers } from "@/lib/stats";
+import { divisionTables, splitMatches, teamMap, teamRow, playerLines } from "@/lib/stats";
+import { PlayerPhoto } from "@/components/PlayerPhoto";
 import { TeamCrest } from "@/components/TeamCrest";
 import { MatchCard } from "@/components/MatchCard";
 import { FormBadges } from "@/components/FormBadges";
@@ -39,7 +40,7 @@ async function TeamView({ params, searchParams }: { params: Promise<{ league: st
   const mine = b.matches.filter((m) => m.homeTeamId === team.id || m.awayTeamId === team.id);
   const { live, results, upcoming } = splitMatches(mine);
   const squad = b.players.filter((p) => p.teamId === team.id);
-  const goalsBy = new Map(topScorers(b).map((s) => [s.player.id, s.goals]));
+  const statBy = new Map(playerLines(b).map((s) => [s.player.id, s]));
 
   // History: final place in every season this club played.
   const history = await Promise.all(
@@ -126,10 +127,16 @@ async function TeamView({ params, searchParams }: { params: Promise<{ league: st
                       <p className="mb-2 text-sm text-steel">{POS[p]}</p>
                       <ul className="border-t border-obsidian">
                         {group.map((pl) => (
-                          <li key={pl.id} className="flex items-center gap-4 border-b border-concrete py-3">
-                            <span className="w-6 text-steel tabular">{pl.number ?? "–"}</span>
-                            <span className="flex-1 font-medium">{pl.name}</span>
-                            {goalsBy.get(pl.id) ? <span className="text-sm tabular">⚽ {goalsBy.get(pl.id)}</span> : null}
+                          <li key={pl.id} className="flex items-center gap-3 border-b border-concrete py-2.5">
+                            <PlayerPhoto player={pl} team={team} size={40} badge={false} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate font-medium">{pl.name}</span>
+                              <span className="text-sm text-steel">#{pl.number ?? "–"}</span>
+                            </span>
+                            <span className="flex gap-4 text-sm tabular text-steel">
+                              <span title="Goals"><b className="font-medium text-obsidian">{statBy.get(pl.id)?.goals ?? 0}</b> G</span>
+                              <span title="Assists"><b className="font-medium text-obsidian">{statBy.get(pl.id)?.assists ?? 0}</b> A</span>
+                            </span>
                           </li>
                         ))}
                       </ul>
@@ -139,8 +146,8 @@ async function TeamView({ params, searchParams }: { params: Promise<{ league: st
                 {squad.some((s) => !s.position) && (
                   <ul className="border-t border-obsidian">
                     {squad.filter((s) => !s.position).map((pl) => (
-                      <li key={pl.id} className="flex gap-4 border-b border-concrete py-3">
-                        <span className="w-6 text-steel tabular">{pl.number ?? "–"}</span>
+                      <li key={pl.id} className="flex items-center gap-3 border-b border-concrete py-2.5">
+                        <PlayerPhoto player={pl} team={team} size={40} badge={false} />
                         <span className="font-medium">{pl.name}</span>
                       </li>
                     ))}

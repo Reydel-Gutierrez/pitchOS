@@ -61,10 +61,11 @@ export function scopeToCompetition(data: SeasonData, competitionId: string | nul
 }
 
 /** Build a league URL that keeps the selected season and competition. */
-export function leagueHref(slug: string, path = "", query: { season?: string; comp?: string } = {}) {
+export function leagueHref(slug: string, path = "", query: { season?: string; comp?: string; stat?: string } = {}) {
   const qs = new URLSearchParams();
   if (query.season) qs.set("season", query.season);
   if (query.comp) qs.set("comp", query.comp);
+  if (query.stat) qs.set("stat", query.stat);
   const s = qs.toString();
   return `/${slug}${path ? `/${path}` : ""}${s ? `?${s}` : ""}`;
 }

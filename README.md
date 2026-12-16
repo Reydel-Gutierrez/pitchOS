@@ -22,7 +22,7 @@ League roles are stored per league, so one person can own one league and keep sc
 
 Seasons keep their history: each season has competitions (a league table or a cup), each competition has divisions, and teams are placed in a division per season. Public pages switch seasons with `?season=<slug>`.
 
-Uploaded logos, banners and crests are stored in the database (PNG, JPEG, WebP or GIF up to 2 MB) and served from `/media/<id>`, so no extra storage account is needed.
+Goals can carry an assist, and players can have a headshot (camera button on the team's squad in the league office). The demo players use AI-generated placeholder headshots from `scripts/seed-assets/players`. Uploaded logos, banners, crests and photos are stored in the database (PNG, JPEG, WebP or GIF up to 2 MB) and served from `/media/<id>`, so no extra storage account is needed.
 
 ## Run it locally
 
@@ -33,7 +33,7 @@ npm run setup                   # creates the database and a demo league
 npm run dev                     # http://localhost:3000
 ```
 
-The demo seed creates three leagues and five local logins, all listed in `scripts/seed.mts`: a platform admin, a league owner, a manager, a scorekeeper and a fan. Change or remove them before going live, or set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Run `npm run db:seed -- --force` to wipe and reseed.
+The demo seed creates three leagues and five local logins, all listed in `scripts/seed.mts`: a platform admin, a league owner, a manager, a scorekeeper and a fan. Change or remove them before going live, or set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Run `npm run db:migrate` after pulling schema changes, and `npm run db:seed -- --force` to wipe and reseed.
 
 To start with an empty site instead of the demo: run `npm run db:migrate`, then create your admin with the seed variables and delete the demo leagues from Branding & settings.
 

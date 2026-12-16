@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
 import type { Match, Team } from "@/db/schema";
-import { bumpScore, setMatchStatus } from "@/app/manage/actions";
+import { bumpScore, setMatchStatus } from "@/app/(platform)/manage/actions";
 import { TeamCrest } from "./TeamCrest";
 import { StatusPill } from "./StatusPill";
 import { fmtDay, fmtTime } from "@/lib/format";

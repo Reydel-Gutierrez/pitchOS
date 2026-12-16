@@ -76,3 +76,63 @@ export function teamRow(tables: DivisionTable[], teamId: string) {
   }
   return null;
 }
+
+/* ───────── Player leaderboards (goals, assists, G+A, cards) ───────── */
+
+export type PlayerLine = { player: Player; team: Team; goals: number; penalties: number; assists: number; yellow: number; red: number; apps: number };
+
+export function playerLines(b: SeasonData): PlayerLine[] {
+  const tm = teamMap(b);
+  const pm = new Map(b.players.map((p) => [p.id, p]));
+  const rows = new Map<string, PlayerLine>();
+  const line = (id: string | null) => {
+    if (!id) return null;
+    const player = pm.get(id);
+    const team = player && tm.get(player.teamId);
+    if (!player || !team) return null;
+    let r = rows.get(id);
+    if (!r) rows.set(id, (r = { player, team, goals: 0, penalties: 0, assists: 0, yellow: 0, red: 0, apps: 0 }));
+    return r;
+  };
+  for (const e of b.events) {
+    const r = line(e.playerId);
+    if (r) {
+      if (e.type === "goal" || e.type === "penalty") r.goals++;
+      if (e.type === "penalty") r.penalties++;
+      if (e.type === "yellow") r.yellow++;
+      if (e.type === "red") r.red++;
+    }
+    if (e.type === "goal") {
+      const a = line(e.assistPlayerId);
+      if (a) a.assists++;
+    }
+  }
+  // Matches played by the player's team (amateur leagues rarely track lineups).
+  const played = new Map<string, number>();
+  for (const m of b.matches)
+    if (m.status === "finished") for (const t of [m.homeTeamId, m.awayTeamId]) played.set(t, (played.get(t) ?? 0) + 1);
+  for (const r of rows.values()) r.apps = played.get(r.team.id) ?? 0;
+  return [...rows.values()];
+}
+
+export const LEADER_STATS = {
+  goals: { label: "Goals", short: "Goals", value: (r: PlayerLine) => r.goals, tie: (r: PlayerLine) => -r.penalties },
+  assists: { label: "Assists", short: "Assists", value: (r: PlayerLine) => r.assists, tie: (r: PlayerLine) => r.goals },
+  contributions: { label: "Goals + assists", short: "G+A", value: (r: PlayerLine) => r.goals + r.assists, tie: (r: PlayerLine) => r.goals },
+  yellow: { label: "Yellow cards", short: "Yellows", value: (r: PlayerLine) => r.yellow, tie: (r: PlayerLine) => r.red },
+  red: { label: "Red cards", short: "Reds", value: (r: PlayerLine) => r.red, tie: (r: PlayerLine) => r.yellow },
+} as const;
+export type LeaderStat = keyof typeof LEADER_STATS;
+
+/** Players ranked for one stat, with shared ranks for ties (1, 2, 2, 4). */
+export function leaders(lines: PlayerLine[], stat: LeaderStat) {
+  const def = LEADER_STATS[stat];
+  const sorted = lines
+    .filter((r) => def.value(r) > 0)
+    .sort((a, b) => def.value(b) - def.value(a) || def.tie(b) - def.tie(a) || a.player.name.localeCompare(b.player.name));
+  let rank = 0;
+  return sorted.map((r, i) => {
+    if (i === 0 || def.value(r) !== def.value(sorted[i - 1])) rank = i + 1;
+    return { ...r, rank, value: def.value(r) };
+  });
+}

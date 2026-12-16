@@ -5,7 +5,7 @@ export async function UserMenu() {
   const user = await getCurrentUser();
   if (!user)
     return (
-      <Link href="/login" className="text-sm font-medium hover:text-steel">
+      <Link href="/login" className="shrink-0 whitespace-nowrap text-sm font-medium hover:text-steel">
         Sign in
       </Link>
     );

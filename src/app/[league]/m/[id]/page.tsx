@@ -102,7 +102,8 @@ async function MatchView({ params }: { params: Promise<{ league: string; id: str
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{players.get(e.playerId ?? "")?.name ?? "Unknown player"}</p>
                       <p className="text-sm text-steel">
-                        {EVENT_LABEL[e.type]} · {isHome ? home.shortName : away.shortName}
+                        {EVENT_LABEL[e.type]}
+                        {e.assistPlayerId && players.get(e.assistPlayerId) ? ` · Assist ${players.get(e.assistPlayerId)!.name}` : ""} · {isHome ? home.shortName : away.shortName}
                       </p>
                     </div>
                   </li>

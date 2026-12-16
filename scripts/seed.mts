@@ -8,7 +8,7 @@
  *   fan@pitchos.local     / pitchos-fan        fan following a league and two teams
  * Override the admin with SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../src/db";
@@ -47,7 +47,25 @@ const manager = await user("manager@pitchos.local", "Sam Manager", "pitchos-mana
 const scorer = await user("scorer@pitchos.local", "Kim Scorer", "pitchos-scorer");
 const fan = await user("fan@pitchos.local", "Frankie Fan", "pitchos-fan");
 
-const first = ["Leo", "Mateo", "Diego", "Andrés", "Lucas", "Kai", "Marco", "Nico", "Iván", "Rafa", "Tomás", "Bruno", "Jon", "Alex", "Gabi", "Santi", "Omar", "Elías", "Hugo", "Dani", "Ana", "Sofía", "Lucía", "Vale", "Mia", "Zoe"];
+const menFirst = ["Leo", "Mateo", "Diego", "Andrés", "Lucas", "Kai", "Marco", "Nico", "Iván", "Rafa", "Tomás", "Bruno", "Jon", "Alex", "Gabi", "Santi", "Omar", "Elías", "Hugo", "Dani"];
+const womenFirst = ["Ana", "Sofía", "Lucía", "Vale", "Mia", "Zoe", "Camila", "Isabela", "Paula", "Elena", "Carla", "Daniela", "Marta", "Julia", "Nora", "Alba", "Luna", "Gabriela", "Renata", "Irene"];
+const first = menFirst;
+
+/** AI-generated placeholder headshots (scripts/seed-assets/players), stored per league like uploads. */
+const photoDir = new URL("./seed-assets/players/", import.meta.url);
+const photoFiles = existsSync(photoDir) ? readdirSync(photoDir).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort() : [];
+async function seedPhotos(leagueId: string, women: boolean) {
+  const files = photoFiles.filter((f) => f.startsWith(women ? "w-" : "m-"));
+  const ids: string[] = [];
+  for (const f of files) {
+    const [a] = await db
+      .insert(S.assets)
+      .values({ leagueId, mime: f.endsWith(".png") ? "image/png" : "image/jpeg", data: readFileSync(new URL(f, photoDir)) })
+      .returning({ id: S.assets.id });
+    ids.push(a.id);
+  }
+  return ids;
+}
 const last = ["Silva", "Moreno", "Rivera", "Costa", "Navarro", "Ortiz", "Reyes", "Castro", "Vega", "Rojas", "Fuentes", "Méndez", "Cruz", "Herrera", "Paz", "Duarte", "Luna", "Campos", "Ibarra", "Soto"];
 const positions = ["GK", "DF", "DF", "DF", "DF", "MF", "MF", "MF", "MF", "FW", "FW", "FW"] as const;
 
@@ -61,7 +79,7 @@ function weeksAgo(weeks: number, hourOffset = 0) {
 }
 
 type SeasonDef = { name: string; status: "current" | "archived"; start: string; divisions: DivisionDef[]; liveNow?: boolean };
-type LeagueDef = { name: string; city: string; location: string; description: string; color: string; featured?: boolean; seasons: SeasonDef[] };
+type LeagueDef = { name: string; city: string; location: string; description: string; color: string; featured?: boolean; women?: boolean; seasons: SeasonDef[] };
 
 async function seedLeague(def: LeagueDef) {
   const [league] = await db
@@ -74,6 +92,9 @@ async function seedLeague(def: LeagueDef) {
     const [asset] = await db.insert(S.assets).values({ leagueId: league.id, mime: "image/png", data: readFileSync(logoFile) }).returning({ id: S.assets.id });
     await db.update(S.leagues).set({ logoAssetId: asset.id }).where(eq(S.leagues.id, league.id));
   }
+  const photos = await seedPhotos(league.id, !!def.women);
+  let photoIdx = 0;
+  const names = def.women ? womenFirst : menFirst;
   const teamBySlug = new Map<string, typeof S.teams.$inferSelect>();
   const now = Date.now();
   for (const [si, sd] of def.seasons.entries()) {
@@ -98,7 +119,17 @@ async function seedLeague(def: LeagueDef) {
         await db.insert(S.teamEntries).values({ leagueId: league.id, seasonId: season.id, divisionId: division.id, teamId: team.id });
         const ps = await db
           .insert(S.players)
-          .values(positions.map((position, i) => ({ leagueId: league.id, seasonId: season.id, teamId: team!.id, name: `${pick(first)} ${pick(last)}`, number: i === 0 ? 1 : i + 2, position })))
+          .values(
+            positions.map((position, i) => ({
+              leagueId: league.id,
+              seasonId: season.id,
+              teamId: team!.id,
+              name: `${pick(names)} ${pick(last)}`,
+              number: i === 0 ? 1 : i + 2,
+              position,
+              photoAssetId: photos.length ? photos[photoIdx++ % photos.length] : null,
+            })),
+          )
           .returning();
         squad.set(team.id, ps);
       }
@@ -126,10 +157,15 @@ async function seedLeague(def: LeagueDef) {
           for (const [team, n] of [[home, hs], [away, as]] as const) {
             const outfield = squad.get(team.id)!.filter((p) => p.position !== "GK");
             const scorers = outfield.filter((p) => p.position === "FW" || p.position === "MF");
-            for (let g = 0; g < n; g++)
-              evs.push({ leagueId: league.id, matchId: m.id, teamId: team.id, playerId: pick(rand() < 0.8 ? scorers : outfield).id, type: rand() < 0.08 ? ("penalty" as const) : ("goal" as const), minute: 1 + Math.floor(rand() * 90) });
+            for (let g = 0; g < n; g++) {
+              const scorer = pick(rand() < 0.8 ? scorers : outfield);
+              const type = rand() < 0.08 ? ("penalty" as const) : ("goal" as const);
+              const helpers = outfield.filter((p) => p.id !== scorer.id);
+              const assist = type === "goal" && rand() < 0.72 ? pick(helpers).id : null;
+              evs.push({ leagueId: league.id, matchId: m.id, teamId: team.id, playerId: scorer.id, assistPlayerId: assist, type, minute: 1 + Math.floor(rand() * 90) });
+            }
             for (let c = 0; c < Math.floor(rand() * 3); c++)
-              evs.push({ leagueId: league.id, matchId: m.id, teamId: team.id, playerId: pick(outfield).id, type: rand() < 0.1 ? ("red" as const) : ("yellow" as const), minute: 1 + Math.floor(rand() * 90) });
+              evs.push({ leagueId: league.id, matchId: m.id, teamId: team.id, playerId: pick(outfield).id, assistPlayerId: null, type: rand() < 0.1 ? ("red" as const) : ("yellow" as const), minute: 1 + Math.floor(rand() * 90) });
           }
           if (evs.length) await db.insert(S.matchEvents).values(evs);
         }
@@ -213,6 +249,7 @@ const bfn = await seedLeague({
 
 await seedLeague({
   name: "Westside Women's League",
+  women: true,
   city: "Fort Lauderdale",
   location: "Westside Community Park",
   description: "Competitive and social women's eleven-a-side, Saturday mornings.",

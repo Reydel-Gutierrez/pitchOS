@@ -489,6 +489,29 @@ export async function updatePlayer(fd: FormData) {
   bust(p.leagueId);
 }
 
+/** Upload or remove a player's headshot. */
+export async function setPlayerPhoto(fd: FormData) {
+  const p = await row(S.players, str(fd, "playerId"));
+  if (!p) return;
+  await authorize(p.leagueId, "manage");
+  const remove = fd.get("remove") === "on";
+  const img = remove ? null : await readImage(fd.get("photo"));
+  if (img && "error" in img) return;
+  if (!remove && !img) return;
+  let photoAssetId: string | null = null;
+  if (img) {
+    const [a] = await db.insert(S.assets).values({ leagueId: p.leagueId, mime: img.mime, data: img.data }).returning({ id: S.assets.id });
+    photoAssetId = a.id;
+  }
+  await db.update(S.players).set({ photoAssetId }).where(eq(S.players.id, p.id));
+  // Demo photos can be shared by several players, so only delete an asset nobody else uses.
+  if (p.photoAssetId) {
+    const others = await db.select({ id: S.players.id }).from(S.players).where(eq(S.players.photoAssetId, p.photoAssetId)).limit(1);
+    if (!others.length) await db.delete(S.assets).where(and(eq(S.assets.id, p.photoAssetId), eq(S.assets.leagueId, p.leagueId)));
+  }
+  bust(p.leagueId);
+}
+
 export async function deletePlayer(fd: FormData) {
   const p = await row(S.players, str(fd, "playerId"));
   if (!p) return;
@@ -628,7 +651,13 @@ export async function addEvent(_: ActionState, fd: FormData): Promise<ActionStat
   if (teamId !== m.homeTeamId && teamId !== m.awayTeamId) return { error: "Pick a team." };
   // An own goal counts for the opponent: record the team it counts for.
   const creditTeam = type === "own_goal" ? (teamId === m.homeTeamId ? m.awayTeamId : m.homeTeamId) : teamId;
-  await db.insert(S.matchEvents).values({ leagueId: m.leagueId, matchId: m.id, teamId: creditTeam, playerId, type, minute: int(fd, "minute") });
+  // Assists only count on regular goals, and only from a teammate of the scorer.
+  let assistPlayerId = type === "goal" ? optStr(fd, "assistPlayerId") : null;
+  if (assistPlayerId) {
+    const a = await row(S.players, assistPlayerId);
+    if (!a || a.leagueId !== m.leagueId || a.teamId !== teamId || a.id === playerId) assistPlayerId = null;
+  }
+  await db.insert(S.matchEvents).values({ leagueId: m.leagueId, matchId: m.id, teamId: creditTeam, playerId, assistPlayerId, type, minute: int(fd, "minute") });
   if (fd.get("syncScore") === "on" && (type === "goal" || type === "penalty" || type === "own_goal")) {
     const isHome = creditTeam === m.homeTeamId;
     await db

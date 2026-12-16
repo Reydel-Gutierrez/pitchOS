@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { loadView, type SP } from "@/lib/league";
+import { ArrowLeft } from "lucide-react";
+import { clsx } from "clsx";
+import { leagueHref, loadView, type SP } from "@/lib/league";
 import { ViewHeader } from "@/components/ViewHeader";
-import { discipline, divisionTables, topScorers } from "@/lib/stats";
+import { divisionTables, leaders, LEADER_STATS, playerLines, type LeaderStat } from "@/lib/stats";
 import { TeamCrest } from "@/components/TeamCrest";
-import { SectionTitle, EmptyState } from "@/components/SectionTitle";
+import { PlayerPhoto } from "@/components/PlayerPhoto";
+import { LeaderCard } from "@/components/LeaderCard";
+import { EmptyState } from "@/components/SectionTitle";
 import { PageSkeleton } from "@/components/Skeleton";
 import type { Team } from "@/db/schema";
 
@@ -19,73 +24,130 @@ export default function StatsPage({ params, searchParams }: PageProps<"/[league]
 }
 
 async function Stats({ params, searchParams }: { params: Promise<{ league: string }>; searchParams: Promise<SP> }) {
-  const v = await loadView(params, searchParams);
+  const [v, sp] = await Promise.all([loadView(params, searchParams), searchParams]);
   const b = v.scoped;
-  const scorers = topScorers(b).slice(0, 20);
-  const cards = discipline(b).slice(0, 10);
+  const slug = v.league.slug;
+  const lines = playerLines(b);
+  const statParam = typeof sp.stat === "string" && sp.stat in LEADER_STATS ? (sp.stat as LeaderStat) : null;
+  const teamHref = (t: string) => leagueHref(slug, `teams/${t}`, { season: v.query.season });
+  const statHref = (stat?: LeaderStat) => leagueHref(slug, "stats", { ...v.query, stat });
+
+  if (statParam) {
+    const rows = leaders(lines, statParam);
+    const cards = statParam === "yellow" || statParam === "red";
+    return (
+      <div className="space-y-8">
+        <ViewHeader view={v} path="stats" />
+        <Link href={statHref()} className="inline-flex items-center gap-2 text-sm text-steel hover:text-obsidian">
+          <ArrowLeft className="size-4" /> All stats
+        </Link>
+        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0">
+          {(Object.keys(LEADER_STATS) as LeaderStat[]).map((k) => (
+            <Link key={k} href={statHref(k)} className={clsx("chip", k === statParam && "chip-active")}>
+              {LEADER_STATS[k].label}
+            </Link>
+          ))}
+        </div>
+        {rows.length ? (
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-obsidian text-sm text-steel">
+                <th className="w-10 py-3 font-normal">#</th>
+                <th className="py-3 font-normal">Player</th>
+                <th className="hidden py-3 font-normal md:table-cell">Team</th>
+                <th className="hidden w-16 py-3 text-right font-normal sm:table-cell">MP</th>
+                {cards ? (
+                  <>
+                    <th className="w-14 py-3 text-right font-normal">Y</th>
+                    <th className="w-14 py-3 text-right font-normal">R</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="hidden w-14 py-3 text-right font-normal sm:table-cell">G</th>
+                    <th className="hidden w-14 py-3 text-right font-normal sm:table-cell">A</th>
+                  </>
+                )}
+                <th className="w-20 py-3 text-right font-medium text-obsidian">{LEADER_STATS[statParam].short}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.player.id} className="border-b border-concrete">
+                  <td className="py-3 text-steel tabular">{r.rank}</td>
+                  <td className="py-3">
+                    <span className="flex items-center gap-3">
+                      <PlayerPhoto player={r.player} team={r.team} size={40} />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{r.player.name}</span>
+                        <Link href={teamHref(r.team.slug)} className="block truncate text-sm text-steel hover:text-obsidian md:hidden">
+                          {r.team.name}
+                        </Link>
+                      </span>
+                    </span>
+                  </td>
+                  <td className="hidden py-3 md:table-cell">
+                    <Link href={teamHref(r.team.slug)} className="flex items-center gap-2 hover:underline">
+                      <TeamCrest team={r.team} size={20} /> {r.team.name}
+                    </Link>
+                  </td>
+                  <td className="hidden py-3 text-right text-steel tabular sm:table-cell">{r.apps}</td>
+                  {cards ? (
+                    <>
+                      <td className="py-3 text-right tabular">{r.yellow}</td>
+                      <td className="py-3 text-right tabular">{r.red}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="hidden py-3 text-right tabular sm:table-cell">{r.goals}</td>
+                      <td className="hidden py-3 text-right tabular sm:table-cell">{r.assists}</td>
+                    </>
+                  )}
+                  <td className="py-3 text-right font-display text-2xl tabular">{r.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <EmptyState title="Nothing recorded yet" />
+        )}
+      </div>
+    );
+  }
+
   const table = v.competition ? divisionTables(b, v.compDivisions, v.competition).flatMap((t) => t.rows) : [];
   const finished = b.matches.filter((m) => m.status === "finished");
   const totalGoals = finished.reduce((s, m) => s + (m.homeScore ?? 0) + (m.awayScore ?? 0), 0);
   const bestAttack = [...table].sort((a, b) => b.goalsFor - a.goalsFor)[0];
   const bestDefense = [...table].filter((r) => r.played).sort((a, b) => a.goalsAgainst - b.goalsAgainst)[0];
-  const max = scorers[0]?.goals ?? 1;
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-12">
       <ViewHeader view={v} path="stats" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Goals scored" value={totalGoals} />
-        <Stat label="Goals per match" value={finished.length ? (totalGoals / finished.length).toFixed(2) : "–"} />
-        <Stat label="Best attack" value={bestAttack?.goalsFor ?? "–"} team={bestAttack?.team} />
-        <Stat label="Best defense" value={bestDefense?.goalsAgainst ?? "–"} team={bestDefense?.team} />
-      </div>
-
-      <div className="grid gap-14 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
-        <section>
-          <SectionTitle>Top scorers</SectionTitle>
-          {scorers.length ? (
-            <ol className="border-t border-obsidian">
-              {scorers.map((s, i) => (
-                <li key={s.player.id} className="flex items-center gap-4 border-b border-concrete py-3.5">
-                  <span className="w-5 text-steel tabular">{i + 1}</span>
-                  <TeamCrest team={s.team} size={28} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{s.player.name}</p>
-                    <div className="mt-2 h-1 bg-mist">
-                      <div className="h-full bg-obsidian" style={{ width: `${(s.goals / max) * 100}%` }} />
-                    </div>
-                  </div>
-                  <div className="w-12 text-right">
-                    <span className="tabular font-display text-3xl font-medium">{s.goals}</span>
-                    {s.penalties > 0 && <p className="text-xs text-steel">{s.penalties} pen</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <EmptyState title="No goals yet" />
-          )}
-        </section>
-        <section>
-          <SectionTitle>Discipline</SectionTitle>
-          {cards.length ? (
-            <ul className="border-t border-obsidian">
-              {cards.map((c) => (
-                <li key={c.player.id} className="flex items-center gap-4 border-b border-concrete py-3.5">
-                  <TeamCrest team={c.team} size={24} />
-                  <span className="min-w-0 flex-1 truncate">{c.player.name}</span>
-                  <span className="flex items-center gap-4 text-sm tabular">
-                    <span className="inline-flex items-center gap-1.5"><span className="h-4 w-3 rounded-[2px] bg-[#f5c400]" />{c.yellow}</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="h-4 w-3 rounded-[2px] bg-live" />{c.red}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState title="Clean so far" />
-          )}
-        </section>
-      </div>
+      <section>
+        <h2 className="mb-5 text-2xl font-medium tracking-tight">Player leaders</h2>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {(["goals", "assists", "contributions"] as const).map((k) => (
+            <LeaderCard key={k} title={LEADER_STATS[k].label} rows={leaders(lines, k)} href={statHref(k)} teamHref={teamHref} />
+          ))}
+        </div>
+      </section>
+      <section>
+        <h2 className="mb-5 text-2xl font-medium tracking-tight">Team stats</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stat label="Goals scored" value={totalGoals} />
+          <Stat label="Goals per match" value={finished.length ? (totalGoals / finished.length).toFixed(2) : "–"} />
+          <Stat label="Best attack" value={bestAttack?.goalsFor ?? "–"} team={bestAttack?.team} />
+          <Stat label="Best defense" value={bestDefense?.goalsAgainst ?? "–"} team={bestDefense?.team} />
+        </div>
+      </section>
+      <section>
+        <h2 className="mb-5 text-2xl font-medium tracking-tight">Discipline</h2>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {(["yellow", "red"] as const).map((k) => (
+            <LeaderCard key={k} title={LEADER_STATS[k].label} rows={leaders(lines, k)} href={statHref(k)} teamHref={teamHref} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

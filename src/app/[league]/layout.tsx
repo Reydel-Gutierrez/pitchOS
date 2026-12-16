@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LeagueTabs } from "@/components/LeagueTabs";
-import { PitchLines } from "@/components/Logo";
+import { CREATOR, PitchLines } from "@/components/Logo";
+import { UserMenu } from "@/components/UserMenu";
 import { loadLeagueMeta, leagueStaticParams } from "@/lib/league";
 import { currentSeason, getLeagueMeta, getSeasonData } from "@/lib/data";
 import { LeagueMark } from "@/components/LeagueMark";
@@ -25,7 +26,14 @@ export async function generateMetadata({ params }: LayoutProps<"/[league]">): Pr
 
 export default function LeagueLayout({ children, params }: LayoutProps<"/[league]">) {
   return (
-    <Suspense fallback={<div className="min-h-[300px] animate-pulse bg-obsidian md:min-h-[420px]" />}>
+    <Suspense
+      fallback={
+        <>
+          <div className="h-16 border-b border-concrete" />
+          <div className="min-h-[300px] animate-pulse bg-obsidian md:min-h-[420px]" />
+        </>
+      }
+    >
       <LeagueShell params={params}>{children}</LeagueShell>
     </Suspense>
   );
@@ -47,6 +55,26 @@ async function LeagueShell({ params, children }: { params: Promise<{ league: str
   ];
   return (
     <>
+      {/* The league's own top bar: its crest and name lead, PitchOS steps back. */}
+      <header className="sticky top-0 z-40 border-b border-concrete bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-5 md:px-12">
+          <Link href={`/${league.slug}`} className="flex min-w-0 items-center gap-3" aria-label={`${league.name} home`}>
+            <LeagueMark league={league} className="size-9" />
+            <span className="truncate font-display text-base font-medium uppercase tracking-tight sm:text-lg md:text-xl">{league.name}</span>
+          </Link>
+          <div className="ml-auto flex h-full items-center gap-6">
+            <Suspense fallback={null}>
+              <LeagueTabs slug={league.slug} accent={league.color} />
+            </Suspense>
+            <Suspense fallback={<div className="h-9 w-16" />}>
+              <UserMenu />
+            </Suspense>
+          </div>
+        </div>
+      </header>
+      <Suspense fallback={null}>
+        <LeagueTabs slug={league.slug} mode="bottom" />
+      </Suspense>
       <section className="relative isolate overflow-hidden bg-obsidian text-paper">
         {banner ? (
           <>
@@ -103,15 +131,31 @@ async function LeagueShell({ params, children }: { params: Promise<{ league: str
       </section>
       {/* The league's color: one thin rule, never on controls */}
       <div className="h-1" style={{ background: league.color }} />
-      <Suspense fallback={<div className="hidden h-[57px] border-b border-concrete md:block" />}>
-        <LeagueTabs slug={league.slug} />
-      </Suspense>
       <main className="mx-auto max-w-[1440px] px-5 py-10 md:px-12 md:py-12">{children}</main>
-      <div className="mx-auto max-w-[1440px] px-5 md:px-12">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-faint hover:text-steel">
-          Powered by <span className="font-display text-sm font-medium text-steel">PitchOS</span>
-        </Link>
-      </div>
+      <footer className="mt-16 bg-obsidian text-paper">
+        <div className="mx-auto max-w-[1440px] px-5 pb-28 pt-12 md:px-12 md:pb-12">
+          <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+            <Link href={`/${league.slug}`} className="flex items-center gap-4">
+              <LeagueMark league={league} className="size-14" />
+              <span>
+                <span className="display block text-2xl">{league.name}</span>
+                {(league.city || league.location) && <span className="text-sm text-paper/60">{[league.location, league.city].filter(Boolean).join(", ")}</span>}
+              </span>
+            </Link>
+            <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-paper/70">
+              {[["", "Overview"], ["matches", "Matches"], ["table", "Table"], ["stats", "Stats"], ["teams", "Teams"]].map(([p, l]) => (
+                <Link key={l} href={`/${league.slug}${p ? `/${p}` : ""}`} className="hover:text-paper">{l}</Link>
+              ))}
+            </nav>
+          </div>
+          <div className="mt-10 flex flex-col gap-2 border-t border-paper/15 pt-6 text-xs text-paper/50 sm:flex-row sm:justify-between">
+            <Link href="/" className="inline-flex items-center gap-1.5 hover:text-paper">
+              Powered by <span className="font-display text-sm font-medium text-paper/80">PitchOS</span>
+            </Link>
+            <span>Created by {CREATOR}. © 2026</span>
+          </div>
+        </div>
+      </footer>
     </>
   );
 }

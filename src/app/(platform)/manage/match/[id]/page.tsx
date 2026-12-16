@@ -68,6 +68,19 @@ export default async function ManageMatch({ params }: PageProps<"/manage/match/[
                 </div>
               </div>
               <div className="mt-3">
+                <label className="label" htmlFor="e-assist">Assist (goals only)</label>
+                <select className="input" id="e-assist" name="assistPlayerId" defaultValue="">
+                  <option value="">No assist</option>
+                  {[home, away].map((t) => (
+                    <optgroup key={t.id} label={t.name}>
+                      {players.filter((p) => p.teamId === t.id).map((p) => (
+                        <option key={p.id} value={p.id}>{p.number != null ? `${p.number}. ` : ""}{p.name}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+              <div className="mt-3">
                 <label className="label" htmlFor="e-team">Team (only needed for an unknown player)</label>
                 <select className="input" id="e-team" name="teamId">
                   <option value={home.id}>{home.name}</option>
@@ -89,7 +102,7 @@ export default async function ManageMatch({ params }: PageProps<"/manage/match/[
                       <span className="w-10 font-display text-lg tabular">{e.minute != null ? `${e.minute}′` : "–"}</span>
                       <TeamCrest team={team} size={20} />
                       <span className="min-w-0 flex-1 truncate">
-                        {p?.name ?? "Unknown"} <span className="text-steel">· {LABEL[e.type]}</span>
+                        {p?.name ?? "Unknown"} <span className="text-steel">· {LABEL[e.type]}{e.assistPlayerId && pm.get(e.assistPlayerId) ? ` · assist ${pm.get(e.assistPlayerId)!.name}` : ""}</span>
                       </span>
                       <form action={deleteEvent}>
                         <input type="hidden" name="eventId" value={e.id} />
