@@ -5,6 +5,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Public address, baked into prerendered pages (share-image links). Passed from .env by compose.
+ARG SITE_URL
+ENV SITE_URL=$SITE_URL
 # Prerendering reads the database and needs at least one league, so build against a
 # throwaway demo copy. Cached pages revalidate within a minute against the real database.
 RUN mkdir -p data && export DATABASE_URL=file:/tmp/build.db \

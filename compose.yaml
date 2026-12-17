@@ -2,7 +2,10 @@
 # (SESSION_PASSWORD is required; see README "Self-host with Docker").
 services:
   reys:
-    build: .
+    build:
+      context: .
+      args:
+        SITE_URL: ${SITE_URL:-http://localhost:3000}
     image: reys:latest
     restart: unless-stopped
     env_file: .env
