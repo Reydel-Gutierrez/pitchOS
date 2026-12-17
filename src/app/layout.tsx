@@ -4,7 +4,7 @@ import "./globals.css";
 import { SITE_FULL_NAME, SITE_NAME } from "@/components/Logo";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const jost = Jost({ subsets: ["latin"], weight: ["500"], variable: "--font-jost" });
+const jost = Jost({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-jost" });
 
 export const metadata: Metadata = {
   title: { default: SITE_FULL_NAME, template: `%s · ${SITE_NAME}` },

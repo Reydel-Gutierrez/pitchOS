@@ -1,11 +1,12 @@
-import { PitchLines } from "./Logo";
+import { Crest, PitchLines } from "./Logo";
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <main className="grid min-h-[calc(100dvh-64px)] md:grid-cols-2">
       <section className="relative hidden overflow-hidden bg-obsidian text-paper md:block">
         <PitchLines className="absolute inset-0 h-full w-full text-paper/[0.08]" />
-        <div className="relative flex h-full flex-col justify-end p-12">
+        <div className="relative flex h-full flex-col justify-between p-12">
+          <Crest onDark className="size-36" />
           <p className="display text-[76px]">Every match.<br />Every goal.</p>
         </div>
       </section>

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local database
 /data
+
+# brand contact sheet from scripts/brand.mts
+/.brand-preview.png

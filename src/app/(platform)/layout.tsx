@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CREATOR, Logo, LogoMark, SITE_FULL_NAME } from "@/components/Logo";
+import { CREATOR, Crest, Logo, SITE_FULL_NAME } from "@/components/Logo";
 import { UserMenu } from "@/components/UserMenu";
 
 /** REYS-branded chrome for the platform: home, search, sign in, account and the league office. */
@@ -21,9 +21,10 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
       {children}
       <footer className="mt-16 border-t border-concrete">
         <div className="mx-auto max-w-[1440px] px-5 pb-28 pt-10 text-sm text-steel md:px-12 md:pb-12">
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
-            <p className="flex items-center gap-2 text-obsidian">
-              <LogoMark className="size-5" /> <span className="font-medium">{SITE_FULL_NAME}</span>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-center gap-4 text-obsidian">
+              <Crest className="size-20" />
+              <span className="font-medium leading-snug">{SITE_FULL_NAME}</span>
             </p>
             <p>Created by {CREATOR}. © 2026</p>
           </div>

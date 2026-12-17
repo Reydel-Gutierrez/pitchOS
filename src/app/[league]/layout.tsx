@@ -292,7 +292,7 @@ async function LeagueShell({
               className="inline-flex items-center gap-1.5 hover:text-paper"
             >
               Powered by
-              <LogoMark className="size-4 text-paper/80" />
+              <LogoMark mono className="size-4 text-paper/80" />
               <span className="font-display text-sm font-medium tracking-[0.06em] text-paper/80">
                 REYS
               </span>
