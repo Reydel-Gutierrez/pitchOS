@@ -5,17 +5,17 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# Prerendering reads the database, so build against an empty, migrated throwaway copy.
-# Cached pages revalidate within a minute at runtime against the real database.
-RUN mkdir -p data && DATABASE_URL=file:/tmp/build.db npm run db:migrate \
- && DATABASE_URL=file:/tmp/build.db npm run build && rm -rf data
+# Prerendering reads the database and needs at least one league, so build against a
+# throwaway demo copy. Cached pages revalidate within a minute against the real database.
+RUN mkdir -p data && export DATABASE_URL=file:/tmp/build.db \
+ && npm run db:migrate && npm run db:seed && npm run build && rm -rf data /tmp/build.db
 
 FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 \
     DATABASE_URL=file:/app/data/pitchos.db
 # Full node_modules stays so `npm run db:migrate` / `db:seed` (tsx) work inside the container.
-COPY --from=build /app ./
+COPY --from=build --chown=node:node /app ./
 RUN mkdir -p /app/data && chown -R node:node /app/data
 USER node
 EXPOSE 3000
