@@ -24,11 +24,11 @@ export function Crest({ className = "size-32", onDark = false }: { className?: s
   );
 }
 
-/** Mark + REYS wordmark. `full` adds the "Soccer League Management System" line beside it. */
+/** Full crest + REYS wordmark. `full` adds the "Soccer League Management System" line beside it. */
 export function Logo({ full = false, href = "/" }: { full?: boolean; href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5" aria-label={`${SITE_FULL_NAME} home`}>
-      <LogoMark className="size-9" />
+    <Link href={href} className="flex items-center gap-3" aria-label={`${SITE_FULL_NAME} home`}>
+      <Crest className="size-14 md:size-16" />
       <span className="font-display text-2xl font-medium leading-none tracking-[0.06em]">{SITE_NAME}</span>
       {full && (
         <span className="hidden border-l border-concrete pl-3 text-[10px] font-medium uppercase leading-[1.25] tracking-[0.14em] text-steel sm:block">

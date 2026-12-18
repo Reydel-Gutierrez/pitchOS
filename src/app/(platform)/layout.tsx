@@ -8,7 +8,7 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
   return (
     <>
       <header className="bg-paper pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 md:px-12">
+        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between md:h-[88px] px-5 md:px-12">
           <Logo full />
           <nav className="hidden items-center gap-8 text-base font-medium md:flex">
             <Link href="/" className="hover:text-steel">Leagues</Link>
